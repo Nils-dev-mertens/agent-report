@@ -1,0 +1,39 @@
+---
+import type { StatusComponent } from "@agent-report/protocol";
+import { renderMarkdown } from "../lib/markdown.ts";
+
+interface Props {
+  component: StatusComponent;
+}
+
+const { component } = Astro.props;
+
+const statusStyles = {
+  success: { bg: "bg-green-50 border-green-200", icon: "✓", label: "Success", text: "text-green-900" },
+  warning: { bg: "bg-amber-50 border-amber-200", icon: "⚠", label: "Warning", text: "text-amber-900" },
+  error: { bg: "bg-red-50 border-red-200", icon: "✕", label: "Error", text: "text-red-900" },
+  info: { bg: "bg-blue-50 border-blue-200", icon: "ℹ", label: "Info", text: "text-blue-900" },
+} as const;
+
+const style = statusStyles[component.status];
+const descriptionHtml = component.description
+  ? await renderMarkdown(component.description)
+  : null;
+---
+
+<div class:list={["component component-status rounded-lg border-l-4 p-4 print:border print:p-3", style.bg]}>
+  <div class="flex items-start gap-3">
+    <span class:list={["status-icon flex-shrink-0 text-lg font-bold print:text-base", style.text]} aria-hidden="true">
+      {style.icon}
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class:list={["status-label text-sm font-semibold uppercase tracking-wide print:text-xs", style.text]}>
+        {style.label}
+      </p>
+      <p class:list={["status-title mt-0.5 font-medium", style.text]}>{component.title}</p>
+      {descriptionHtml && (
+        <div class:list={["status-description mt-1 text-sm print:text-xs", style.text]} set:html={descriptionHtml} />
+      )}
+    </div>
+  </div>
+</div>

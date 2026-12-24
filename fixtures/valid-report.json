@@ -1,0 +1,57 @@
+{
+  "version": "1.0.0",
+  "title": "Dependency Audit Report",
+  "subtitle": "Summary of `bun audit` findings for this repository.",
+  "metadata": {
+    "generator": "dep-audit-agent",
+    "context": { "command": "bun audit", "ecosystem": "npm" }
+  },
+  "components": [
+    {
+      "type": "status",
+      "status": "success",
+      "title": "No vulnerabilities found",
+      "description": "All 247 dependencies passed the security audit."
+    },
+    {
+      "type": "group",
+      "title": "Summary",
+      "children": [
+        { "type": "metric", "label": "Total dependencies", "value": "247", "tone": "neutral" },
+        { "type": "metric", "label": "Vulnerabilities", "value": "0", "tone": "good" },
+        { "type": "metric", "label": "Outdated", "value": "12", "delta": "-3 since last audit", "tone": "neutral" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Outdated packages",
+      "children": [
+        {
+          "type": "table",
+          "columns": ["Package", "Current", "Latest", "Type"],
+          "rows": [
+            ["zod", "3.22.0", "3.23.8", "patch"],
+            ["astro", "4.14.0", "4.16.18", "minor"],
+            ["tailwindcss", "3.4.1", "3.4.17", "patch"],
+            ["typescript", "5.5.4", "5.7.3", "minor"]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Recommendations",
+      "children": [
+        {
+          "type": "list",
+          "variant": "unordered",
+          "items": [
+            { "content": "Apply patch updates for **zod** and **tailwindcss** — low risk" },
+            { "content": "Schedule minor updates for **astro** and **typescript** after the next release cycle" },
+            { "content": "Enable Dependabot or Renovate for automated patch PRs" }
+          ]
+        }
+      ]
+    }
+  ]
+}

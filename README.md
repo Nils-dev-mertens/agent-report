@@ -1,0 +1,131 @@
+# agent-report
+
+> Give coding agents a better final report than terminal Markdown, without requiring a frontend.
+
+`agent-report` is a lightweight, local-first CLI that turns validated, structured output from coding agents into consistent HTML reports and print-ready PDFs.
+
+## How it works
+
+```
+Coding agent          agent-report CLI                    Developer
+     │                      │                                 │
+     │  1. JSON report      │                                 │
+     │ ──────────────────▶  │  2. Validate (Zod)              │
+     │                      │  3. Render (Astro)              │
+     │                      │  4. Serve on localhost          │
+     │                      │ ─────────────────────────────▶  │  5. Review in browser
+     │                      │                                 │  6. Export PDF / --out
+```
+
+The agent generates structured JSON. The CLI validates it, renders it with a prebuilt component library, and serves it at a local URL. The developer reviews the report, exports a PDF, or preserves the output.
+
+## Packages
+
+| Package | Description |
+| --- | --- |
+| [`packages/protocol`](packages/protocol) | Versioned Zod schemas, JSON Schema generation, agent-friendly validation errors. Single source of truth. |
+| [`packages/renderer`](packages/renderer) | Prebuilt Astro components (one per protocol component) with browser and print styling. |
+| [`packages/cli`](packages/cli) | CLI entry point, commands, localhost server, PDF export, session storage, MCP adapter. |
+
+## Project layout
+
+```
+agent-report/
+├── packages/
+│   ├── protocol/              # Versioned protocol: Zod schemas, validation, JSON Schema
+│   │   └── src/
+│   │       ├── versions/v1/   # Protocol v1 definitions
+│   │       │   ├── components.ts    # Zod schemas for all 10 components
+│   │       │   ├── report.ts        # Root report schema
+│   │       │   ├── examples.ts      # Realistic example reports
+│   │       │   └── index.ts
+│   │       ├── validate.ts          # Agent-friendly validation errors
+│   │       ├── json-schema.ts       # Zod → JSON Schema
+│   │       └── index.ts
+│   ├── renderer/              # Prebuilt Astro renderer
+│   │   └── src/
+│   │       ├── components/    # Text, Status, Metric, Table, Chart, List, Code, Image, Group, Section
+│   │       ├── layouts/       # Report.astro (main layout)
+│   │       ├── lib/           # markdown.ts (sanitized), highlight.ts (Shiki), render.ts (dispatch)
+│   │       ├── styles/        # global.css (Tailwind), print.css (PDF/print)
+│   │       └── pages/         # Dev preview page
+│   └── cli/                   # Command-line interface
+│       └── src/
+│           ├── index.ts       # Entry point + arg parsing
+│           ├── commands/      # render, schema, prompt, mcp
+│           ├── server/        # Localhost HTTP server (token-authenticated)
+│           ├── pdf/           # Browser detection + PDF export
+│           ├── storage/       # Session management, temp cleanup, --out preservation
+│           └── input/         # File/stdin input (jsonl.ts deferred for streaming)
+├── fixtures/                  # Example reports for testing
+│   ├── valid-report.json
+│   ├── multi-page-report.json # Multi-page PDF test fixture (A4 + US Letter)
+│   └── invalid-reports/       # Invalid examples for validation error testing
+├── tests/                     # Bun test suites
+│   ├── protocol.test.ts
+│   ├── validation.test.ts
+│   ├── renderer.test.ts
+│   ├── pdf.test.ts
+│   └── acceptance/            # Real-agent acceptance tests
+├── docs/                      # Protocol docs, component reference, agent integration
+└── package.json               # Bun workspace root
+```
+
+## Quick start (once implemented)
+
+```bash
+# Install dependencies
+bun install
+
+# Render a report from a file
+bun run cli report.json
+
+# Render from stdin
+bun run cli < report.json
+
+# Print the JSON Schema (for agents)
+bun run cli --schema
+
+# Print agent instructions
+bun run cli --prompt
+
+# Export to PDF
+bun run cli report.json --pdf report.pdf
+
+# Preserve output
+bun run cli report.json --out ./report-output
+
+# Start MCP adapter
+bun run cli mcp
+```
+
+## Component vocabulary (protocol v1)
+
+| Component | Purpose | Print behaviour |
+| --- | --- | --- |
+| `text` | Sanitized Markdown | Preserves headings, lists, links, readable page breaks |
+| `status` | Success/warning/error/info banner | Icon + label, understandable without colour |
+| `metric` | Single KPI | Label and value kept together |
+| `table` | Structured data | Repeating headers, controlled row splitting |
+| `chart` | Bar/line/pie charts | No clipping, readable labels |
+| `list` | Findings, checklists | Controlled item splitting |
+| `code` | Syntax-highlighted code | Long lines wrap, page breaks handled |
+| `image` | Diagrams, screenshots | No clipping, legibility preserved |
+| `group` | Grid of related components | Avoids unnecessary page breaks |
+| `section` | Titled content area | Consistent heading + page-break behaviour |
+
+## Principles
+
+- **Agent-first** — the protocol is optimized for language models, not human-authored JSON.
+- **Opinionated presentation** — agents describe information, never frontend design.
+- **Local-first** — no accounts, cloud, database, or remote service.
+- **PDF quality by design** — print is a primary output, tested throughout development.
+- **Security** — no arbitrary HTML/JS/CSS, sanitized Markdown, localhost-only server with unguessable tokens.
+
+## Status
+
+🚧 **MVP in progress.** The project layout, protocol schemas, component stubs, and test fixtures are in place. See [docs/](./docs) for the implementation roadmap.
+
+## License
+
+TBD

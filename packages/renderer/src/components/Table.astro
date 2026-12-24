@@ -1,0 +1,37 @@
+---
+import type { TableComponent } from "@agent-report/protocol";
+
+interface Props {
+  component: TableComponent;
+}
+
+const { component } = Astro.props;
+---
+
+<figure class="component component-table print:break-inside-auto">
+  {component.caption && (
+    <figcaption class="mb-2 text-sm font-medium text-muted-foreground print:text-xs">
+      {component.caption}
+    </figcaption>
+  )}
+  <div class="overflow-x-auto print:overflow-visible">
+    <table class="w-full border-collapse text-sm print:text-xs">
+      <thead>
+        <tr class="border-b-2 border-border print:border-b">
+          {component.columns.map((col) => (
+            <th class="px-3 py-2 text-left font-semibold print:px-2 print:py-1" scope="col">{col}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {component.rows.map((row, rowIdx) => (
+          <tr class:list={["border-b border-border print:break-inside-avoid", rowIdx % 2 === 1 && "bg-muted/30"]}>
+            {row.map((cell) => (
+              <td class="px-3 py-2 align-top print:px-2 print:py-1">{cell}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</figure>

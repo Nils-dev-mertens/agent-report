@@ -1,0 +1,24 @@
+{
+  "name": "agent-report",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first CLI that turns validated, structured output from coding agents into consistent HTML reports and print-ready PDFs.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "build": "bun run --filter '*' build",
+    "test": "bun test",
+    "typecheck": "bun run --filter '*' typecheck",
+    "cli": "bun run packages/cli/src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}

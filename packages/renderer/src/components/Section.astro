@@ -1,0 +1,55 @@
+---
+import type { SectionComponent, Component } from "@agent-report/protocol";
+import { renderMarkdown } from "../lib/markdown.ts";
+import Text from "./Text.astro";
+import Status from "./Status.astro";
+import Metric from "./Metric.astro";
+import Table from "./Table.astro";
+import Chart from "./Chart.astro";
+import List from "./List.astro";
+import Code from "./Code.astro";
+import Image from "./Image.astro";
+import Group from "./Group.astro";
+import Section from "./Section.astro";
+
+interface Props {
+  component: SectionComponent;
+  level?: number;
+}
+
+const { component, level = 2 } = Astro.props;
+
+const descriptionHtml = component.description
+  ? await renderMarkdown(component.description)
+  : null;
+
+const componentMap: Record<string, unknown> = {
+  text: Text,
+  status: Status,
+  metric: Metric,
+  table: Table,
+  chart: Chart,
+  list: List,
+  code: Code,
+  image: Image,
+  group: Group,
+  section: Section,
+};
+
+const HeadingTag = `h${Math.min(level, 6)}` as keyof HTMLElementTagNameMap;
+---
+
+<section class="component component-section print:break-before-auto">
+  <HeadingTag class="section-title mb-3 border-b border-border pb-2 text-xl font-semibold tracking-tight print:mb-2 print:pb-1 print:text-base">
+    {component.title}
+  </HeadingTag>
+  {descriptionHtml && (
+    <div class="section-description mb-4 text-muted-foreground print:mb-2 print:text-sm" set:html={descriptionHtml} />
+  )}
+  <div class="section-children space-y-4 print:space-y-2">
+    {component.children.map((child: Component) => {
+      const ChildComponent = componentMap[child.type] as any;
+      return <ChildComponent component={child} level={level + 1} />;
+    })}
+  </div>
+</section>

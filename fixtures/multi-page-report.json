@@ -1,0 +1,133 @@
+{
+  "version": "1.0.0",
+  "title": "Infrastructure Check: Production Kubernetes Cluster",
+  "subtitle": "Automated health check across namespaces, nodes, and workloads.",
+  "metadata": {
+    "generator": "infra-agent",
+    "generatedAt": "2025-01-15T10:30:00Z",
+    "context": {
+      "cluster": "prod-us-east-1",
+      "command": "kubectl audit",
+      "environment": "production"
+    }
+  },
+  "components": [
+    {
+      "type": "status",
+      "status": "warning",
+      "title": "2 warnings, 1 error detected",
+      "description": "The cluster is operational but requires attention. See findings below."
+    },
+    {
+      "type": "group",
+      "title": "Cluster overview",
+      "children": [
+        { "type": "metric", "label": "Nodes ready", "value": "12/12", "tone": "good" },
+        { "type": "metric", "label": "Pod restarts (24h)", "value": "47", "delta": "+12 vs yesterday", "tone": "bad" },
+        { "type": "metric", "label": "CPU utilization", "value": "68%", "tone": "neutral" },
+        { "type": "metric", "label": "Memory utilization", "value": "81%", "delta": "+5% this week", "tone": "bad" },
+        { "type": "metric", "label": "Namespaces", "value": "8", "tone": "neutral" },
+        { "type": "metric", "label": "Open incidents", "value": "1", "tone": "bad" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Node health",
+      "description": "All nodes report `Ready` status. Resource pressure is the primary concern.",
+      "children": [
+        {
+          "type": "table",
+          "caption": "Node resource utilization",
+          "columns": ["Node", "Role", "CPU", "Memory", "Pods", "Status"],
+          "rows": [
+            ["node-01", "control-plane", "45%", "62%", "18", "Ready"],
+            ["node-02", "control-plane", "52%", "71%", "22", "Ready"],
+            ["node-03", "control-plane", "38%", "55%", "15", "Ready"],
+            ["node-04", "worker", "72%", "88%", "34", "Ready"],
+            ["node-05", "worker", "91%", "94%", "41", "Ready"],
+            ["node-06", "worker", "67%", "79%", "29", "Ready"],
+            ["node-07", "worker", "84%", "92%", "38", "Ready"],
+            ["node-08", "worker", "55%", "66%", "24", "Ready"],
+            ["node-09", "worker", "77%", "85%", "33", "Ready"],
+            ["node-10", "worker", "63%", "74%", "27", "Ready"],
+            ["node-11", "worker", "88%", "90%", "39", "Ready"],
+            ["node-12", "worker", "49%", "58%", "21", "Ready"]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Findings",
+      "children": [
+        {
+          "type": "list",
+          "variant": "checklist",
+          "items": [
+            { "content": "All nodes are in `Ready` state", "checked": true },
+            { "content": "No pods in `CrashLoopBackOff`", "checked": true },
+            { "content": "Node **node-05** memory pressure at 94% — investigate memory leaks", "checked": false },
+            { "content": "Node **node-11** CPU at 88% — consider pod rebalancing", "checked": false },
+            { "content": "Deployment `api-gateway` has 3 pods with elevated restart counts", "checked": false },
+            { "content": "Cert-manager certificate `wildcard-tls` expires in 14 days", "checked": false }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Restarts by workload",
+      "children": [
+        {
+          "type": "chart",
+          "chartType": "bar",
+          "title": "Pod restarts (last 24h) by namespace",
+          "labels": ["default", "api", "worker", "monitoring", "ingress", "cert-manager"],
+          "values": [3, 28, 12, 2, 1, 1]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Recommended actions",
+      "children": [
+        {
+          "type": "text",
+          "content": "Based on the findings above, the following actions are recommended in priority order:\n\n1. **Investigate `api-gateway` restarts** — check logs for OOMKilled events\n2. **Rebalance pods** from node-05 and node-11 to less utilized nodes\n3. **Renew the wildcard TLS certificate** before expiry\n4. **Set up memory/CPU alerts** to catch pressure before it becomes critical"
+        },
+        {
+          "type": "code",
+          "language": "bash",
+          "title": "Check api-gateway restarts",
+          "code": "kubectl get pods -n api -l app=api-gateway \\\n  -o jsonpath='{range .items[*]}{.metadata.name}{\"\\t\"}{.status.containerStatuses[0].restartCount}{\"\\n\"}{end}'"
+        },
+        {
+          "type": "code",
+          "language": "bash",
+          "title": "Renew TLS certificate",
+          "code": "kubectl annotate certificate wildcard-tls -n cert-manager \\\n  cert-manager.io/issue-temporary-certificate=true"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Appendix: full namespace listing",
+      "children": [
+        {
+          "type": "table",
+          "columns": ["Namespace", "Pods", "Services", "Deployments", "CPU requests", "Memory requests"],
+          "rows": [
+            ["default", "12", "4", "3", "2.4 cores", "4Gi"],
+            ["api", "34", "8", "12", "8.1 cores", "16Gi"],
+            ["worker", "28", "2", "8", "6.2 cores", "12Gi"],
+            ["monitoring", "9", "5", "4", "1.8 cores", "8Gi"],
+            ["ingress", "6", "3", "2", "1.2 cores", "2Gi"],
+            ["cert-manager", "3", "1", "1", "0.3 cores", "512Mi"],
+            ["kube-system", "18", "6", "5", "2.1 cores", "4Gi"],
+            ["logging", "7", "3", "3", "1.5 cores", "6Gi"]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+---
+import type { CodeComponent } from "@agent-report/protocol";
+import { highlightCode } from "../lib/highlight.ts";
+
+interface Props {
+  component: CodeComponent;
+}
+
+const { component } = Astro.props;
+const html = await highlightCode(component.code, component.language);
+---
+
+<figure class="component component-code overflow-hidden rounded-lg border border-border print:break-inside-auto print:text-xs">
+  {component.title && (
+    <figcaption class="border-b border-border bg-muted px-4 py-2 font-mono text-xs text-muted-foreground print:px-2 print:py-1">
+      {component.title}
+    </figcaption>
+  )}
+  <pre class="overflow-x-auto p-4 text-sm leading-relaxed print:overflow-visible print:whitespace-pre-wrap print:break-all print:p-2"><code class:list={["language-" + component.language, "font-mono"]} set:html={html} /></pre>
+</figure>

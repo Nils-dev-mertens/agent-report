@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+  /* Prose-style defaults for sanitized Markdown output */
+  .prose {
+    @apply text-foreground leading-relaxed;
+  }
+  .prose h1 { @apply mb-4 mt-6 text-2xl font-bold tracking-tight; }
+  .prose h2 { @apply mb-3 mt-5 text-xl font-semibold tracking-tight; }
+  .prose h3 { @apply mb-2 mt-4 text-lg font-semibold; }
+  .prose h4 { @apply mb-2 mt-3 text-base font-semibold; }
+  .prose p { @apply mb-3 leading-relaxed; }
+  .prose ul { @apply mb-3 list-disc pl-5; }
+  .prose ol { @apply mb-3 list-decimal pl-5; }
+  .prose li { @apply mb-1; }
+  .prose a { @apply text-info underline underline-offset-2 hover:opacity-80; }
+  .prose blockquote { @apply mb-3 border-l-4 border-border pl-4 italic text-muted-foreground; }
+  .prose code { @apply rounded bg-muted px-1.5 py-0.5 font-mono text-sm; }
+  .prose pre { @apply mb-3 overflow-x-auto rounded-lg bg-muted p-4; }
+  .prose pre code { @apply bg-transparent p-0; }
+  .prose hr { @apply my-6 border-border; }
+  .prose table { @apply mb-3 w-full border-collapse text-sm; }
+  .prose th { @apply border-b-2 border-border px-3 py-2 text-left font-semibold; }
+  .prose td { @apply border-b border-border px-3 py-2; }
+}

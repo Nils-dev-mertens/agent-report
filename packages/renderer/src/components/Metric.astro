@@ -1,0 +1,25 @@
+---
+import type { MetricComponent } from "@agent-report/protocol";
+
+interface Props {
+  component: MetricComponent;
+}
+
+const { component } = Astro.props;
+
+const toneStyles = {
+  neutral: "text-foreground",
+  good: "text-green-700",
+  bad: "text-red-700",
+} as const;
+---
+
+<div class="component component-metric rounded-lg border border-border bg-muted/50 p-4 print:border print:p-2">
+  <p class="metric-label text-sm text-muted-foreground print:text-xs">{component.label}</p>
+  <p class:list={["metric-value mt-1 text-2xl font-bold tracking-tight print:text-lg", toneStyles[component.tone]]}>
+    {component.value}
+  </p>
+  {component.delta && (
+    <p class="metric-delta mt-1 text-sm text-muted-foreground print:text-xs">{component.delta}</p>
+  )}
+</div>

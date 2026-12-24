@@ -1,0 +1,13 @@
+---
+import type { TextComponent } from "@agent-report/protocol";
+import { renderMarkdown } from "../lib/markdown.ts";
+
+interface Props {
+  component: TextComponent;
+}
+
+const { component } = Astro.props;
+const html = await renderMarkdown(component.content);
+---
+
+<div class="component component-text prose prose-neutral max-w-none print:prose-sm" set:html={html} />

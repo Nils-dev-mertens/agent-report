@@ -1,0 +1,59 @@
+---
+import type { ChartComponent } from "@agent-report/protocol";
+
+interface Props {
+  component: ChartComponent;
+}
+
+const { component } = Astro.props;
+
+// Compute bar widths as percentages of the max value for SSR bar charts.
+const max = Math.max(...component.values, 1);
+const bars = component.labels.map((label, i) => ({
+  label,
+  value: component.values[i] ?? 0,
+  pct: Math.round(((component.values[i] ?? 0) / max) * 100),
+}));
+---
+
+<figure class="component component-chart rounded-lg border border-border p-4 print:break-inside-avoid print:p-3">
+  <figcaption class="mb-3 text-sm font-semibold print:text-xs">{component.title}</figcaption>
+
+  {component.chartType === "bar" && (
+    <div class="chart-bars space-y-2">
+      {bars.map((bar) => (
+        <div class="flex items-center gap-3 text-sm print:text-xs">
+          <span class="w-32 flex-shrink-0 truncate text-muted-foreground" title={bar.label}>{bar.label}</span>
+          <div class="h-5 flex-1 overflow-hidden rounded bg-muted print:h-4">
+            <div class="h-full rounded bg-info" style={`width: ${bar.pct}%`} />
+          </div>
+          <span class="w-12 flex-shrink-0 text-right font-mono text-xs">{bar.value}</span>
+        </div>
+      ))}
+    </div>
+  )}
+
+  {component.chartType === "line" && (
+    <div class="chart-line flex h-40 items-end gap-1 print:h-32">
+      {bars.map((bar) => (
+        <div class="flex flex-1 flex-col items-center gap-1">
+          <span class="font-mono text-xs text-muted-foreground">{bar.value}</span>
+          <div class="w-full rounded-t bg-info" style={`height: ${bar.pct}%`} />
+          <span class="w-full truncate text-center text-xs text-muted-foreground" title={bar.label}>{bar.label}</span>
+        </div>
+      ))}
+    </div>
+  )}
+
+  {component.chartType === "pie" && (
+    <ul class="chart-pie space-y-1.5">
+      {bars.map((bar) => (
+        <li class="flex items-center gap-2 text-sm print:text-xs">
+          <span class="h-3 w-3 flex-shrink-0 rounded-sm bg-info print:border print:border-foreground" />
+          <span class="flex-1 truncate">{bar.label}</span>
+          <span class="font-mono text-xs text-muted-foreground">{bar.value} ({bar.pct}%)</span>
+        </li>
+      ))}
+    </ul>
+  )}
+</figure>

@@ -1,0 +1,27 @@
+{
+  "name": "@agent-report/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "agent-report": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun",
+    "typecheck": "tsc --noEmit",
+    "start": "bun run src/index.ts"
+  },
+  "dependencies": {
+    "@agent-report/protocol": "workspace:*",
+    "@agent-report/renderer": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "playwright-core": "^1.47.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  }
+}

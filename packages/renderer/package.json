@@ -1,0 +1,30 @@
+{
+  "name": "@agent-report/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/lib/render.ts",
+  "types": "./src/lib/render.ts",
+  "exports": {
+    ".": "./src/lib/render.ts"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@agent-report/protocol": "workspace:*",
+    "astro": "^4.15.0",
+    "marked": "^14.0.0",
+    "sanitize-html": "^2.13.0",
+    "shiki": "^1.16.0"
+  },
+  "devDependencies": {
+    "@astrojs/tailwind": "^5.1.0",
+    "@types/sanitize-html": "^2.13.0",
+    "astro": "^4.15.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.6.0"
+  }
+}

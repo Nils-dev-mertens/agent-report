@@ -1,0 +1,45 @@
+---
+import type { ListComponent } from "@agent-report/protocol";
+import { renderMarkdown } from "../lib/markdown.ts";
+
+interface Props {
+  component: ListComponent;
+}
+
+const { component } = Astro.props;
+
+const items = await Promise.all(
+  component.items.map(async (item) => ({
+    ...item,
+    html: await renderMarkdown(item.content),
+  }))
+);
+
+const Tag = component.variant === "ordered" ? "ol" : "ul";
+---
+
+<Tag
+  class:list={[
+    "component component-list space-y-2 pl-0 print:space-y-1",
+    component.variant === "unordered" && "list-disc pl-5",
+    component.variant === "ordered" && "list-decimal pl-5",
+    component.variant === "checklist" && "list-none",
+  ]}
+>
+  {items.map((item) => (
+    <li class="print:break-inside-avoid">
+      {component.variant === "checklist" && (
+        <input
+          type="checkbox"
+          checked={item.checked}
+          disabled
+          class="mr-2 align-middle print:hidden"
+        />
+      )}
+      {component.variant === "checklist" && (
+        <span class="mr-2 print:inline" aria-hidden="true">{item.checked ? "☑" : "☐"}</span>
+      )}
+      <span class="list-item-content" set:html={item.html} />
+    </li>
+  ))}
+</Tag>

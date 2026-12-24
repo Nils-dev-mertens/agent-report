@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "title": "Table row column mismatch",
+  "components": [
+    {
+      "type": "table",
+      "columns": ["Name", "Status", "Duration"],
+      "rows": [
+        ["test-a", "passed"],
+        ["test-b", "failed", "1.2s", "extra-column"]
+      ]
+    }
+  ]
+}
