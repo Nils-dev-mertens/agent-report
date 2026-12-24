@@ -8,6 +8,8 @@ export interface PdfOptions {
   html: string;
   outputPath: string;
   sessionToken: string;
+  /** Page format. Defaults to A4. */
+  format?: "A4" | "Letter";
 }
 
 interface BrowserDetection {
@@ -32,7 +34,7 @@ export async function detectBrowser(): Promise<BrowserDetection> {
     { name: "Chromium", path: "/usr/bin/chromium" },
     { name: "Chromium", path: "/usr/bin/chromium-browser" },
     { name: "Microsoft Edge", path: "/usr/bin/microsoft-edge" },
-    // Windows (checked via where.exe on win32)
+    { name: "Microsoft Edge", path: "/usr/bin/microsoft-edge-stable" },
   ];
 
   for (const candidate of candidates) {
@@ -45,9 +47,11 @@ export async function detectBrowser(): Promise<BrowserDetection> {
   try {
     const { stdout } = await execFileAsync("which", [
       "google-chrome",
+      "google-chrome-stable",
       "chromium",
       "chromium-browser",
       "microsoft-edge",
+      "microsoft-edge-stable",
     ]);
     const path = stdout.trim().split("\n")[0];
     if (path) return { found: true, path, name: "Chromium-based browser" };
@@ -67,7 +71,7 @@ export async function detectBrowser(): Promise<BrowserDetection> {
 export async function exportPdf(options: PdfOptions): Promise<void> {
   const browser = await detectBrowser();
 
-  if (!browser.found) {
+  if (!browser.found || !browser.path) {
     throw new Error(
       "No suitable browser found for PDF export.\n\n" +
         "Install one of the following and try again:\n" +
@@ -78,17 +82,42 @@ export async function exportPdf(options: PdfOptions): Promise<void> {
     );
   }
 
-  // TODO: Drive the installed browser with playwright-core to print to PDF.
-  // const { chromium } = require("playwright-core");
-  // const instance = await chromium.launch({ executablePath: browser.path });
-  // const page = await instance.newPage();
-  // await page.setContent(options.html, { waitUntil: "networkidle" });
-  // await page.pdf({ path: options.outputPath, format: "A4", printBackground: true });
-  // await instance.close();
+  try {
+    const { chromium } = await import("playwright-core");
 
-  throw new Error(
-    `PDF export via ${browser.name} is not yet wired up. ` +
-      `Browser found at ${browser.path}. ` +
-      `Open the report in your browser and use Print → Save as PDF as a workaround.`
-  );
+    const instance = await chromium.launch({
+      executablePath: browser.path,
+      headless: true,
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    });
+
+    try {
+      const page = await instance.newPage();
+      await page.setContent(options.html, {
+        waitUntil: "networkidle",
+        timeout: 30_000,
+      });
+
+      await page.pdf({
+        path: options.outputPath,
+        format: options.format ?? "A4",
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
+    } finally {
+      await instance.close();
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("playwright-core")) {
+      throw new Error(
+        "playwright-core is not installed. Run `bun install` in the CLI package.\n" +
+          "Alternatively, open the report in your browser and use Print → Save as PDF."
+      );
+    }
+    throw new Error(
+      `PDF export failed: ${err instanceof Error ? err.message : String(err)}\n\n` +
+        `Browser found: ${browser.name} at ${browser.path}\n` +
+        "You can also open the report in your browser and use Print → Save as PDF."
+    );
+  }
 }

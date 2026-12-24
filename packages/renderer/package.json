@@ -11,7 +11,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "typecheck": "astro check"
+    "build:css": "tailwindcss -c tailwind.config.mjs -i src/styles/global.css -o src/lib/compiled-tailwind.css --minify",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@agent-report/protocol": "workspace:*",

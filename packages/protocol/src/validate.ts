@@ -60,6 +60,17 @@ function guidanceFor(issue: z.ZodIssue): string {
   }
 }
 
+/** Extract the value at a given path from an object. */
+function getValueAtPath(obj: unknown, path: (string | number)[]): unknown {
+  let current = obj;
+  for (const segment of path) {
+    if (current === null || current === undefined) return undefined;
+    if (typeof current !== "object") return undefined;
+    current = (current as Record<string | number, unknown>)[segment];
+  }
+  return current;
+}
+
 /**
  * Validate an unknown value against the report schema.
  * Returns structured, agent-actionable errors on failure.
@@ -80,11 +91,17 @@ export function validateReport(input: unknown): ValidationResult {
             ? JSON.stringify((issue as z.ZodInvalidLiteralIssue).expected)
             : issue.message;
 
+    // Try to get the actual received value at the error path.
+    const receivedValue =
+      (issue as { received?: unknown }).received !== undefined
+        ? (issue as { received?: unknown }).received
+        : getValueAtPath(input, issue.path);
+
     return {
       path: formatPath(issue.path),
       message: issue.message,
       expected,
-      received: truncate((issue as { received?: unknown }).received ?? input),
+      received: truncate(receivedValue),
       guidance: guidanceFor(issue),
     };
   });

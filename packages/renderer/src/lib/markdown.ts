@@ -20,7 +20,7 @@ export async function renderMarkdown(content: string): Promise<string> {
       "ul", "ol", "li", "a", "table", "thead", "tbody", "tr", "th", "td",
     ],
     allowedAttributes: {
-      a: ["href", "title"],
+      a: ["href", "title", "rel", "target"],
       th: ["align"],
       td: ["align"],
       code: ["class"],
@@ -28,12 +28,15 @@ export async function renderMarkdown(content: string): Promise<string> {
     allowedSchemes: ["https", "http", "mailto"],
     allowProtocolRelative: false,
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", {
-        rel: "noopener noreferrer nofollow",
-        target: "_blank",
+      a: (tagName, attribs) => ({
+        tagName: "a",
+        attribs: {
+          ...attribs,
+          rel: "noopener noreferrer nofollow",
+          target: "_blank",
+        },
       }),
     },
-    // Strip img tags entirely — remote images are disabled by default.
-    excludedTags: ["img", "script", "style", "iframe", "object", "embed", "form", "input"],
+    // img, script, style, iframe, etc. are stripped because they're not in allowedTags.
   });
 }

@@ -44,7 +44,7 @@ describe("validation error quality", () => {
   });
 
   test("received values are truncated for safety", () => {
-    const longString = "x".repeat(500);
+    const longString = "x".repeat(501);
     const result = validateReport({
       version: "1.0.0",
       title: longString, // exceeds max 500

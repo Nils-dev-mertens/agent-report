@@ -60,7 +60,7 @@ export async function startServer(options: StartServerOptions): Promise<ServerHa
   });
 
   return {
-    port: server.port,
+    port: server.port ?? 0,
     close: async () => {
       server.stop();
     },

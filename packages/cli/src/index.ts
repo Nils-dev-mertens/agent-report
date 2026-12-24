@@ -87,10 +87,10 @@ async function main() {
   // Default: one-shot render from file (positionals[0]) or stdin.
   await handleRender({
     file: subcommand,
-    out: values.out,
-    pdf: values.pdf,
+    out: typeof values.out === "string" ? values.out : undefined,
+    pdf: typeof values.pdf === "string" ? values.pdf : undefined,
     open: !values["no-open"],
-    port: values.port ? parseInt(values.port, 10) : undefined,
+    port: typeof values.port === "string" ? parseInt(values.port, 10) : undefined,
   });
 }
 

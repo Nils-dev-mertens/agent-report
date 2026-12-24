@@ -71,34 +71,6 @@ agent-report/
 └── package.json               # Bun workspace root
 ```
 
-## Quick start (once implemented)
-
-```bash
-# Install dependencies
-bun install
-
-# Render a report from a file
-bun run cli report.json
-
-# Render from stdin
-bun run cli < report.json
-
-# Print the JSON Schema (for agents)
-bun run cli --schema
-
-# Print agent instructions
-bun run cli --prompt
-
-# Export to PDF
-bun run cli report.json --pdf report.pdf
-
-# Preserve output
-bun run cli report.json --out ./report-output
-
-# Start MCP adapter
-bun run cli mcp
-```
-
 ## Component vocabulary (protocol v1)
 
 | Component | Purpose | Print behaviour |
@@ -124,7 +96,58 @@ bun run cli mcp
 
 ## Status
 
-🚧 **MVP in progress.** The project layout, protocol schemas, component stubs, and test fixtures are in place. See [docs/](./docs) for the implementation roadmap.
+**MVP core implemented and tested.** 32 tests passing across 6 test files.
+
+### Working
+
+- [x] Bun + TypeScript CLI with file/stdin input
+- [x] Versioned protocol with Zod validation (v1.0.0)
+- [x] Published JSON Schema derived from Zod definitions
+- [x] `--schema` and `--prompt` discovery modes
+- [x] One-shot JSON input from file or stdin
+- [x] TypeScript renderer producing standalone HTML (all 10 component types)
+- [x] Sanitized Markdown (scripts, iframes, remote images stripped)
+- [x] Syntax highlighting via Shiki
+- [x] Print styles (A4 + US Letter, repeating table headers, break controls)
+- [x] Localhost server with 256-bit session token + CSP headers
+- [x] Temporary session cleanup and `--out` preservation
+- [x] PDF export with browser detection + Playwright (graceful fallback)
+- [x] MCP `render_report` adapter (stdio transport)
+- [x] Agent-friendly validation errors (path, expected, received, guidance)
+
+### Known limitations
+
+- [ ] PDF export requires an installed Chrome/Edge/Chromium (none in CI)
+- [ ] `.astro` components are design reference only — production rendering uses the TS renderer in `packages/renderer/src/lib/render.ts`
+- [ ] Streaming JSONL input deferred
+- [ ] No real-agent acceptance testing yet
+
+### Quick start
+
+```bash
+bun install
+
+# Render a report
+bun run packages/cli/src/index.ts fixtures/valid-report.json
+
+# From stdin
+cat fixtures/valid-report.json | bun run packages/cli/src/index.ts
+
+# Preserve output
+bun run packages/cli/src/index.ts fixtures/valid-report.json --out ./output
+
+# JSON Schema for agents
+bun run packages/cli/src/index.ts --schema
+
+# Agent instructions
+bun run packages/cli/src/index.ts --prompt
+
+# MCP server
+bun run packages/cli/src/index.ts mcp
+
+# Run tests
+bun test
+```
 
 ## License
 

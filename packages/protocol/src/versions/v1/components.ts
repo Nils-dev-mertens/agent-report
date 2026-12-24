@@ -128,6 +128,92 @@ export const imageComponent = z.object({
   caption: safeString(500).optional(),
 });
 
+// ---------------------------------------------------------------------------
+// Explicit interfaces for recursive types.
+// These break the circular dependency between componentSchema and the
+// group/section schemas that reference it via z.lazy().
+// ---------------------------------------------------------------------------
+
+export interface TextComponent {
+  type: "text";
+  content: string;
+}
+
+export interface StatusComponent {
+  type: "status";
+  status: "success" | "warning" | "error" | "info";
+  title: string;
+  description?: string;
+}
+
+export interface MetricComponent {
+  type: "metric";
+  label: string;
+  value: string;
+  delta?: string;
+  tone: "neutral" | "good" | "bad";
+}
+
+export interface TableComponent {
+  type: "table";
+  columns: string[];
+  rows: string[][];
+  caption?: string;
+}
+
+export interface ChartComponent {
+  type: "chart";
+  chartType: "bar" | "line" | "pie";
+  title: string;
+  labels: string[];
+  values: number[];
+}
+
+export interface ListComponent {
+  type: "list";
+  variant: "unordered" | "ordered" | "checklist";
+  items: Array<{ content: string; checked?: boolean }>;
+}
+
+export interface CodeComponent {
+  type: "code";
+  language: string;
+  code: string;
+  title?: string;
+}
+
+export interface ImageComponent {
+  type: "image";
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface GroupComponent {
+  type: "group";
+  title?: string;
+  children: Component[];
+}
+
+export interface SectionComponent {
+  type: "section";
+  title: string;
+  description?: string;
+  children: Component[];
+}
+
+export type Component =
+  | TextComponent
+  | StatusComponent
+  | MetricComponent
+  | TableComponent
+  | ChartComponent
+  | ListComponent
+  | CodeComponent
+  | ImageComponent
+  | GroupComponent
+  | SectionComponent;
+
 /** Groups related components with a visual container. */
 export const groupComponent = z.object({
   type: z.literal("group"),
@@ -139,36 +225,26 @@ export const groupComponent = z.object({
 export const sectionComponent = z.object({
   type: z.literal("section"),
   title: safeString(300),
-  /** Optional markdown intro rendered under the heading. */
   description: markdownString.optional(),
   children: z.lazy(() => z.array(componentSchema).min(1).max(100)),
 });
 
 // ---------------------------------------------------------------------------
-// Discriminated union of all components
+// Discriminated union of all components.
+// Wrapped in z.lazy() to break the circular reference with group/section.
 // ---------------------------------------------------------------------------
 
-export const componentSchema = z.discriminatedUnion("type", [
-  textComponent,
-  statusComponent,
-  metricComponent,
-  tableComponent,
-  chartComponent,
-  listComponent,
-  codeComponent,
-  imageComponent,
-  groupComponent,
-  sectionComponent,
-]);
-
-export type Component = z.infer<typeof componentSchema>;
-export type TextComponent = z.infer<typeof textComponent>;
-export type StatusComponent = z.infer<typeof statusComponent>;
-export type MetricComponent = z.infer<typeof metricComponent>;
-export type TableComponent = z.infer<typeof tableComponent>;
-export type ChartComponent = z.infer<typeof chartComponent>;
-export type ListComponent = z.infer<typeof listComponent>;
-export type CodeComponent = z.infer<typeof codeComponent>;
-export type ImageComponent = z.infer<typeof imageComponent>;
-export type GroupComponent = z.infer<typeof groupComponent>;
-export type SectionComponent = z.infer<typeof sectionComponent>;
+export const componentSchema: z.ZodType<Component, z.ZodTypeDef, unknown> = z.lazy(() =>
+  z.discriminatedUnion("type", [
+    textComponent,
+    statusComponent,
+    metricComponent,
+    tableComponent,
+    chartComponent,
+    listComponent,
+    codeComponent,
+    imageComponent,
+    groupComponent,
+    sectionComponent,
+  ])
+);
