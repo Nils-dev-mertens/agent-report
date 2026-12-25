@@ -80,8 +80,46 @@ Provide prebuilt binaries for users who:
 **Implementation**: 
 - CI runs tests on every push/PR
 - Release workflow (on tag) builds both:
-  1. npm package → publish to npm registry
+  1. npm package → publish to npm registry via **trusted publishing (OIDC)**
   2. Compiled binaries for 6 platforms → attach to GitHub release
+
+## npm Trusted Publishing (OIDC)
+
+The release workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) instead of a long-lived `NPM_TOKEN` secret. This is more secure:
+
+- **No secrets to leak** — authentication via GitHub's OIDC identity token
+- **Short-lived credentials** — npm exchanges the OIDC token for a token valid only for that publish
+- **Provenance attestations** — `--provenance` generates a signed attestation linking the package to the source repo
+- **Scoped to repo + workflow** — only the specified GitHub repo and workflow file can publish
+
+### One-time setup on npmjs.com
+
+1. Go to your package settings on [npmjs.com](https://www.npmjs.com)
+2. Navigate to **Trusted Publisher** (under package settings)
+3. Select **GitHub Actions** as the provider
+4. Fill in:
+   - **Owner**: `Nils-dev-mertens`
+   - **Repository**: `agent-report`
+   - **Workflow filename**: `release.yml`
+   - **Environment**: (leave empty)
+5. Save
+
+### How it works in the workflow
+
+```yaml
+permissions:
+  id-token: write  # Allows requesting OIDC token from GitHub
+
+steps:
+  - uses: actions/setup-node@v4
+    with:
+      node-version: 24  # npm >= 11.5.1 required for OIDC
+
+  - run: npm publish --access public --provenance
+    # npm CLI auto-detects OIDC environment, exchanges token, publishes
+```
+
+No `NPM_TOKEN` secret, no `.npmrc` with auth tokens — GitHub's OIDC identity is the credential.
 
 ## Decision
 

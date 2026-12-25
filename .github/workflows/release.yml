@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  id-token: write
 
 jobs:
   test:
@@ -36,12 +35,23 @@ jobs:
     name: Build and publish npm package
     runs-on: ubuntu-latest
     needs: test
+    permissions:
+      contents: read
+      id-token: write  # Required for npm trusted publishing (OIDC)
     steps:
       - uses: actions/checkout@v4
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      # Node.js is required for npm publish with trusted publishing.
+      # npm CLI >= 11.5.1 supports OIDC token exchange automatically.
+      # No registry-url — we don't want setup-node to create an .npmrc
+      # that references NODE_AUTH_TOKEN; OIDC handles auth instead.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -56,13 +66,14 @@ jobs:
           bun -e "const p = require('./package.json'); p.version = '$VERSION'; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2) + '\n')"
           cat package.json | head -5
 
-      - name: Publish to npm
+      # Trusted publishing: no NPM_TOKEN needed.
+      # npm CLI exchanges the GitHub OIDC token for short-lived credentials.
+      # Requires the package to have a trusted publisher configured on npmjs.com
+      # pointing to this repository + workflow file.
+      - name: Publish to npm (trusted publishing)
         run: |
           cd dist/npm
-          echo "//registry.npmjs.org/:_authToken=\${NPM_TOKEN}" > .npmrc
-          npm publish --access public
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          npm publish --access public --provenance
 
   build-binaries:
     name: Build binaries (${{ matrix.target }})
