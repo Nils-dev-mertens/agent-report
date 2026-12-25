@@ -9,7 +9,10 @@
   ],
   "scripts": {
     "dev": "bun run --filter '*' dev",
-    "build": "bun run --filter '*' build",
+    "build": "bun run scripts/build.ts",
+    "build:binary": "bun run scripts/build.ts --binary",
+    "build:all": "bun run scripts/build.ts --all",
+    "build:css": "bun run --filter @agent-report/renderer build:css",
     "test": "bun test",
     "typecheck": "bun run --filter '*' typecheck",
     "cli": "bun run packages/cli/src/index.ts"

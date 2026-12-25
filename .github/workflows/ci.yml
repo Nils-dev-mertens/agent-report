@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: |
+          cd packages/protocol && bunx tsc --noEmit
+          cd ../renderer && bunx tsc --noEmit
+          cd ../cli && bunx tsc --noEmit
+
+      - name: Run tests
+        run: bun test
+
+      - name: Build npm package
+        run: bun run scripts/build.ts
+
+      - name: Smoke test bundled package
+        run: |
+          cd dist/npm
+          bun run agent-report.js --version
+          bun run agent-report.js --schema > /dev/null
+          bun run agent-report.js --prompt > /dev/null
+        shell: bash
+
+      - name: Smoke test render
+        run: |
+          cd dist/npm
+          timeout 10 bun run agent-report.js ../../fixtures/valid-report.json --no-open &
+          sleep 3
+          kill %1 2>/dev/null || true
+        shell: bash
+
+  build-binary:
+    name: Build binary (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+            arch: x64
+          - os: ubuntu-latest
+            target: linux-arm64
+            arch: arm64
+          - os: macos-latest
+            target: macos-x64
+            arch: x64
+          - os: macos-latest
+            target: macos-arm64
+            arch: arm64
+          - os: windows-latest
+            target: windows-x64
+            arch: x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build binary
+        run: bun run scripts/build.ts --binary
+        shell: bash
+
+      - name: Smoke test binary
+        run: |
+          BINARY="dist/bin/agent-report-${{ matrix.target }}"
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            BINARY="$BINARY.exe"
+          fi
+          "$BINARY" --version
+          "$BINARY" --schema > /dev/null
+        shell: bash
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-report-${{ matrix.target }}
+          path: dist/bin/agent-report-${{ matrix.target }}*
+          retention-days: 7

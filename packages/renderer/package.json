@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:css": "tailwindcss -c tailwind.config.mjs -i src/styles/global.css -o src/lib/compiled-tailwind.css --minify",
+    "build:css": "tailwindcss -c tailwind.config.mjs -i src/styles/global.css -o src/lib/compiled-tailwind.css --minify && bun run scripts/inline-css.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

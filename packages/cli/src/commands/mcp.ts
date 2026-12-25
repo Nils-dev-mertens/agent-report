@@ -1,5 +1,3 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { validateReport } from "@agent-report/protocol";
 import { renderReportToHtml } from "@agent-report/renderer";
@@ -16,6 +14,10 @@ import { startServer } from "../server/index.ts";
  * Usage: agent-report mcp
  */
 export async function handleMcp(): Promise<void> {
+  // Dynamic imports — MCP SDK is only loaded when this command is used.
+  const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
+  const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
+
   const server = new McpServer({
     name: "agent-report",
     version: "0.1.0",

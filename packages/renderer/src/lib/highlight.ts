@@ -1,11 +1,13 @@
-import { codeToHtml } from "shiki";
-
 /**
  * Highlight a code block using Shiki.
- * Falls back to escaped plain text if the language is unknown.
+ * Falls back to escaped plain text if the language is unknown or shiki is unavailable.
+ *
+ * Shiki is loaded lazily via dynamic import so it's only fetched when a
+ * code block is actually rendered — keeps cold start fast.
  */
 export async function highlightCode(code: string, language: string): Promise<string> {
   try {
+    const { codeToHtml } = await import("shiki");
     const html = await codeToHtml(code, {
       lang: language,
       theme: "github-light",

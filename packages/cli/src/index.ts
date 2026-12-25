@@ -16,7 +16,7 @@ import { parseArgs } from "util";
 import { handleRender } from "./commands/render.ts";
 import { handleSchema } from "./commands/schema.ts";
 import { handlePrompt } from "./commands/prompt.ts";
-import { handleMcp } from "./commands/mcp.ts";
+// handleMcp is imported lazily below to avoid loading the MCP SDK at startup.
 
 const USAGE = `agent-report — render coding-agent output as HTML reports and PDFs
 
@@ -80,6 +80,7 @@ async function main() {
 
   const subcommand = positionals[0];
   if (subcommand === "mcp") {
+    const { handleMcp } = await import("./commands/mcp.ts");
     await handleMcp();
     return;
   }
