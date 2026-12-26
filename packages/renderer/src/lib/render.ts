@@ -15,6 +15,7 @@ import type {
 import { renderMarkdown } from "./markdown.ts";
 import { highlightCode } from "./highlight.ts";
 import { globalCss, printCss } from "./styles.ts";
+import { getCustomComponent } from "./custom.ts";
 
 /**
  * Render a validated report to a standalone HTML string.
@@ -99,8 +100,14 @@ async function renderComponent(component: Component, level: number): Promise<str
       return renderGroup(component, level);
     case "section":
       return renderSection(component, level);
-    default:
-      return `<!-- unknown component type: ${(component as { type: string }).type} -->`;
+    default: {
+      const type = (component as { type: string }).type;
+      const custom = getCustomComponent(type);
+      if (custom) {
+        return custom.render(component, { escapeHtml, renderMarkdown });
+      }
+      return `<!-- unknown component type: ${type} -->`;
+    }
   }
 }
 

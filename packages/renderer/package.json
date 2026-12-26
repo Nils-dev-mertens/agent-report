@@ -6,7 +6,8 @@
   "main": "./src/lib/render.ts",
   "types": "./src/lib/render.ts",
   "exports": {
-    ".": "./src/lib/render.ts"
+    ".": "./src/lib/render.ts",
+    "./custom": "./src/lib/custom.ts"
   },
   "scripts": {
     "dev": "astro dev",

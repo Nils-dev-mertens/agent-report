@@ -59,6 +59,9 @@ jobs:
 
   build-binary:
     name: Build binary (${{ matrix.target }})
+    # Binaries are only built on pushes/merges to main — PRs run the test
+    # job only, since the multi-target binary build is slow.
+    if: ${{ github.event_name == 'push' }}
     runs-on: ${{ matrix.os }}
     needs: test
     strategy:
@@ -68,7 +71,7 @@ jobs:
           - os: ubuntu-latest
             target: linux-x64
             arch: x64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
             target: linux-arm64
             arch: arm64
           - os: macos-latest
@@ -92,7 +95,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Build binary
-        run: bun run scripts/build.ts --binary
+        run: bun run scripts/build.ts --binary --target ${{ matrix.target }}
         shell: bash
 
       - name: Smoke test binary

@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { reportSchema, type Report } from "./versions/v1/report.ts";
+import {
+  reportSchema,
+  createReportSchema,
+  type Report,
+} from "./versions/v1/report.ts";
+import {
+  BUILT_IN_COMPONENT_TYPES,
+  customSchemaType,
+  type CustomComponentSchema,
+} from "./versions/v1/components.ts";
 
 /** A single structured validation error with corrective guidance for agents. */
 export interface ValidationError {
@@ -39,14 +48,14 @@ function formatPath(path: (string | number)[]): string {
 }
 
 /** Map a Zod issue code to agent-friendly corrective guidance. */
-function guidanceFor(issue: z.ZodIssue): string {
+function guidanceFor(issue: z.ZodIssue, knownTypes: string[]): string {
   switch (issue.code) {
     case "invalid_type":
       return `Change the value to the expected type. Remove or replace the field at this path.`;
     case "invalid_literal":
       return `Use exactly the expected literal value. Check the component \`type\` discriminator or version string.`;
     case "invalid_union_discriminator":
-      return `The \`type\` field must be one of the known component types: text, status, metric, table, chart, list, code, image, group, section.`;
+      return `The \`type\` field must be one of the known component types: ${knownTypes.join(", ")}.`;
     case "too_small":
       return `The value is below the minimum. Add more items or increase the length.`;
     case "too_big":
@@ -71,12 +80,30 @@ function getValueAtPath(obj: unknown, path: (string | number)[]): unknown {
   return current;
 }
 
+/** Options for validateReport. */
+export interface ValidateReportOptions {
+  /** Schemas of locally registered custom components to accept. */
+  customSchemas?: CustomComponentSchema[];
+}
+
 /**
  * Validate an unknown value against the report schema.
  * Returns structured, agent-actionable errors on failure.
  */
-export function validateReport(input: unknown): ValidationResult {
-  const result = reportSchema.safeParse(input);
+export function validateReport(
+  input: unknown,
+  options: ValidateReportOptions = {}
+): ValidationResult {
+  const customSchemas = options.customSchemas ?? [];
+  const schema =
+    customSchemas.length > 0 ? createReportSchema(customSchemas) : reportSchema;
+  const knownTypes: string[] = [
+    ...BUILT_IN_COMPONENT_TYPES,
+    ...customSchemas
+      .map((s) => customSchemaType(s))
+      .filter((t): t is string => typeof t === "string"),
+  ];
+  const result = schema.safeParse(input);
   if (result.success) {
     return { success: true, data: result.data };
   }
@@ -102,7 +129,7 @@ export function validateReport(input: unknown): ValidationResult {
       message: issue.message,
       expected,
       received: truncate(receivedValue),
-      guidance: guidanceFor(issue),
+      guidance: guidanceFor(issue, knownTypes),
     };
   });
 

@@ -248,3 +248,86 @@ export const componentSchema: z.ZodType<Component, z.ZodTypeDef, unknown> = z.la
     sectionComponent,
   ])
 );
+
+// ---------------------------------------------------------------------------
+// Custom component extension point.
+// Locally authored components register a Zod object schema with a `type`
+// literal; createComponentSchema folds them into the union so they validate
+// at the top level and inside group/section children.
+// ---------------------------------------------------------------------------
+
+/** Built-in component type discriminators. Custom types must not reuse these. */
+export const BUILT_IN_COMPONENT_TYPES = [
+  "text",
+  "status",
+  "metric",
+  "table",
+  "chart",
+  "list",
+  "code",
+  "image",
+  "group",
+  "section",
+] as const;
+
+/** Zod schema of a custom component. Must be a z.object with a `type` literal. */
+export type CustomComponentSchema = z.ZodTypeAny;
+
+/**
+ * Extract the `type` literal value from a custom component schema.
+ * Returns undefined when the schema is not a z.object with a string literal.
+ */
+export function customSchemaType(schema: CustomComponentSchema): string | undefined {
+  const def = (schema as { _def?: { shape?: () => Record<string, z.ZodTypeAny> } })._def;
+  const shape =
+    def?.shape?.() ?? (schema as { shape?: Record<string, z.ZodTypeAny> }).shape;
+  const typeField = shape?.type as
+    | (z.ZodTypeAny & { value?: unknown; _def?: { value?: unknown } })
+    | undefined;
+  const value = typeField?.value ?? typeField?._def?.value;
+  return typeof value === "string" ? value : undefined;
+}
+
+/**
+ * Build a component schema extended with custom component schemas.
+ * With no custom schemas, returns the built-in componentSchema unchanged.
+ */
+export function createComponentSchema(
+  customSchemas: CustomComponentSchema[] = []
+): z.ZodType<Component, z.ZodTypeDef, unknown> {
+  if (customSchemas.length === 0) return componentSchema;
+
+  const extendedSchema = z.lazy(() =>
+    z.discriminatedUnion("type", [
+      textComponent,
+      statusComponent,
+      metricComponent,
+      tableComponent,
+      chartComponent,
+      listComponent,
+      codeComponent,
+      imageComponent,
+      extendedGroupComponent,
+      extendedSectionComponent,
+      ...customSchemas,
+    ] as unknown as [
+      z.ZodDiscriminatedUnionOption<"type">,
+      ...z.ZodDiscriminatedUnionOption<"type">[],
+    ])
+  ) as unknown as z.ZodType<Component, z.ZodTypeDef, unknown>;
+
+  const extendedGroupComponent = z.object({
+    type: z.literal("group"),
+    title: safeString(200).optional(),
+    children: z.lazy(() => z.array(extendedSchema).min(1).max(50)),
+  });
+
+  const extendedSectionComponent = z.object({
+    type: z.literal("section"),
+    title: safeString(300),
+    description: markdownString.optional(),
+    children: z.lazy(() => z.array(extendedSchema).min(1).max(100)),
+  });
+
+  return extendedSchema;
+}

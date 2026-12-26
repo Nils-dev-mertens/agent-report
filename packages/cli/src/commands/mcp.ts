@@ -3,6 +3,7 @@ import { validateReport } from "@agent-report/protocol";
 import { renderReportToHtml } from "@agent-report/renderer";
 import { createSession } from "../storage/index.ts";
 import { startServer } from "../server/index.ts";
+import { getVersion } from "../version.ts";
 
 /**
  * MCP adapter — exposes a `render_report` tool over the Model Context Protocol.
@@ -20,7 +21,7 @@ export async function handleMcp(): Promise<void> {
 
   const server = new McpServer({
     name: "agent-report",
-    version: "0.1.0",
+    version: await getVersion(),
   });
 
   // Track active sessions for cleanup on shutdown.
