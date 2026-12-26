@@ -1,7 +1,7 @@
 {
-  "name": "agent-report",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@nilsdevmertens/agent-report",
+  "version": "0.2.0",
+  "private": false,
   "description": "Local-first CLI that turns validated, structured output from coding agents into consistent HTML reports and print-ready PDFs.",
   "type": "module",
   "workspaces": [
@@ -25,5 +25,10 @@
   },
   "engines": {
     "bun": ">=1.1.0"
+  },
+  "dependencies": {
+    "escape-string-regexp": "^5.0.0",
+    "picocolors": "^1.1.1",
+    "zod": "^4.6.7"
   }
 }

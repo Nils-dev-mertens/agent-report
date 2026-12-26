@@ -61,7 +61,7 @@ async function buildNpmPackage() {
 
   // Create the publishable package.json.
   const packageJson = {
-    name: "agent-report",
+    name: "@nilsdevmertens/agent-report",
     version,
     description:
       "Local-first CLI that turns validated, structured output from coding agents into consistent HTML reports and print-ready PDFs.",
