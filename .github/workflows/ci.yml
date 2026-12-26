@@ -92,7 +92,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Build binary
-        run: bun run scripts/build.ts --binary
+        run: bun run scripts/build.ts --binary --target ${{ matrix.target }}
         shell: bash
 
       - name: Smoke test binary

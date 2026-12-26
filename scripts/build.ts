@@ -10,6 +10,10 @@
  *   bun run scripts/build.ts           # Build npm package
  *   bun run scripts/build.ts --binary  # Also build compiled binary
  *   bun run scripts/build.ts --all     # Build both
+ *
+ * Binary targets (--target): linux-x64, linux-arm64, macos-x64,
+ * macos-arm64, windows-x64. Without --target, the host platform is used.
+ * Cross-compilation is handled by bun build --compile --target.
  */
 import { rm, mkdir, writeFile, copyFile } from "fs/promises";
 import { join } from "path";
@@ -121,18 +125,54 @@ async function buildNpmPackage() {
   console.log(`  ✓ npm package built: ${npmDir} (${size.toFixed(1)} KB)`);
 }
 
+const BinaryTargets = {
+  "linux-x64": { bun: "bun-linux-x64", ext: "" },
+  "linux-arm64": { bun: "bun-linux-arm64", ext: "" },
+  "macos-x64": { bun: "bun-darwin-x64", ext: "" },
+  "macos-arm64": { bun: "bun-darwin-arm64", ext: "" },
+  "windows-x64": { bun: "bun-windows-x64", ext: ".exe" },
+} as const;
+
+type BinaryTarget = keyof typeof BinaryTargets;
+
+function hostTarget(): BinaryTarget {
+  const platform =
+    process.platform === "darwin"
+      ? "macos"
+      : process.platform === "win32"
+        ? "windows"
+        : process.platform;
+  const target = `${platform}-${process.arch}`;
+  if (target in BinaryTargets) return target as BinaryTarget;
+  throw new Error(
+    `unsupported host platform "${target}". Expected one of: ${Object.keys(BinaryTargets).join(", ")}`
+  );
+}
+
+function parseTargetArg(): BinaryTarget | undefined {
+  const index = args.indexOf("--target");
+  if (index === -1) return undefined;
+  const value = args[index + 1];
+  if (!value || !(value in BinaryTargets)) {
+    console.error(
+      `  Unknown target "${value ?? ""}". Expected one of: ${Object.keys(BinaryTargets).join(", ")}`
+    );
+    process.exit(1);
+  }
+  return value as BinaryTarget;
+}
+
 async function buildBinary() {
   console.log("🔨 Building compiled binary...");
 
   await rm(binDir, { recursive: true, force: true });
   await mkdir(binDir, { recursive: true });
 
-  const platform = process.platform;
-  const arch = process.arch;
-  const ext = platform === "win32" ? ".exe" : "";
-  const outputPath = join(binDir, `agent-report-${platform}-${arch}${ext}`);
+  const target = parseTargetArg() ?? hostTarget();
+  const { bun: bunTarget, ext } = BinaryTargets[target];
+  const outputPath = join(binDir, `agent-report-${target}${ext}`);
 
-  console.log(`  Compiling for ${platform}-${arch}...`);
+  console.log(`  Compiling for ${target} (${bunTarget})...`);
 
   const proc = Bun.spawn([
     "bun",
@@ -140,6 +180,7 @@ async function buildBinary() {
     join(root, "packages/cli/src/index.ts"),
     "--compile",
     "--minify",
+    `--target=${bunTarget}`,
     "--outfile",
     outputPath,
   ], {
