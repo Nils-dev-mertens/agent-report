@@ -1,4 +1,5 @@
 import { validateReport } from "@agent-report/protocol";
+import { listCustomComponents } from "@agent-report/renderer/custom";
 import { readInput } from "../input/index.ts";
 import { createSession } from "../storage/index.ts";
 import { startServer } from "../server/index.ts";
@@ -36,8 +37,9 @@ export async function handleRender(options: RenderOptions): Promise<void> {
     process.exit(1);
   }
 
-  // 2. Validate against the protocol.
-  const result = validateReport(parsed);
+  // 2. Validate against the protocol, including any registered custom components.
+  const customSchemas = listCustomComponents().map((m) => m.schema);
+  const result = validateReport(parsed, { customSchemas });
   if (!result.success) {
     console.error("agent-report: report validation failed\n");
     for (const error of result.errors) {
