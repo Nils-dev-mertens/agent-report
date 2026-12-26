@@ -59,6 +59,9 @@ jobs:
 
   build-binary:
     name: Build binary (${{ matrix.target }})
+    # Binaries are only built on pushes/merges to main — PRs run the test
+    # job only, since the multi-target binary build is slow.
+    if: ${{ github.event_name == 'push' }}
     runs-on: ${{ matrix.os }}
     needs: test
     strategy:
