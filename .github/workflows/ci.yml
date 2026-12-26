@@ -68,7 +68,7 @@ jobs:
           - os: ubuntu-latest
             target: linux-x64
             arch: x64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
             target: linux-arm64
             arch: arm64
           - os: macos-latest
