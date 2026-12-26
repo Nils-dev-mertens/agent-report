@@ -1,6 +1,9 @@
 export {
   PROTOCOL_VERSION,
   componentSchema,
+  createComponentSchema,
+  customSchemaType,
+  BUILT_IN_COMPONENT_TYPES,
   textComponent,
   statusComponent,
   metricComponent,
@@ -14,6 +17,7 @@ export {
   markdownString,
   safeUri,
 } from "./components.ts";
+export type { CustomComponentSchema } from "./components.ts";
 export type {
   Component,
   TextComponent,
@@ -27,6 +31,6 @@ export type {
   GroupComponent,
   SectionComponent,
 } from "./components.ts";
-export { reportSchema } from "./report.ts";
+export { reportSchema, createReportSchema } from "./report.ts";
 export type { Report, ReportMetadata } from "./report.ts";
 export { exampleReports } from "./examples.ts";

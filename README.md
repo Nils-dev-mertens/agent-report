@@ -52,7 +52,7 @@ agent-report/
 │   └── cli/                   # Command-line interface
 │       └── src/
 │           ├── index.ts       # Entry point + arg parsing
-│           ├── commands/      # render, schema, prompt, mcp
+│           ├── commands/      # render, schema, prompt, new-component, mcp
 │           ├── server/        # Localhost HTTP server (token-authenticated)
 │           ├── pdf/           # Browser detection + PDF export
 │           ├── storage/       # Session management, temp cleanup, --out preservation
@@ -148,6 +148,26 @@ bun run packages/cli/src/index.ts mcp
 # Run tests
 bun test
 ```
+
+## Custom components
+
+Agents can author local component types without this repo having to be updated
+each time:
+
+```bash
+# Scaffold a component module + an agent authoring guide (PROMPT.md)
+agent-report --new-component changelog
+
+# Render a report that uses it
+agent-report report.json --components ./agent-report/components
+```
+
+Custom components extend validation and rendering locally — at the top level and
+inside `group`/`section` children — and are included in `--schema` and `--prompt`
+output. Inside this repo, `--new-component` defaults to
+`packages/renderer/src/components/custom`. See
+[docs/custom-components.md](docs/custom-components.md) for the module format,
+authoring rules, and security model.
 
 ## License
 

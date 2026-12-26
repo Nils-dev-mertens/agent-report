@@ -2,6 +2,8 @@
 
 Protocol v1 defines 10 components. Each is a discriminated union member on the `type` field. No component exposes arbitrary styling, layout, HTML, or JavaScript.
 
+Need a component the protocol doesn't have? Agents can author one locally — see [custom-components.md](custom-components.md).
+
 ## `text` — Sanitized rich text
 
 Markdown content for explanations, context, and conclusions.

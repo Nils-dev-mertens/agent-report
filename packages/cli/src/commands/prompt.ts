@@ -1,10 +1,37 @@
 import { PROTOCOL_VERSION, exampleReports } from "@agent-report/protocol";
+import type { CustomComponentModule } from "@agent-report/renderer/custom";
 
 /**
  * Print compact agent instructions, component rules, and realistic examples.
  * Designed to be pasted into an agent's system prompt or tool description.
+ * Registered custom components are included when provided.
  */
-export async function handlePrompt(): Promise<void> {
+export async function handlePrompt(
+  customComponents: CustomComponentModule[] = []
+): Promise<void> {
+  const customSection =
+    customComponents.length > 0
+      ? `
+## Custom components (local)
+
+These component types are registered locally via \`--components\` and are valid
+in this report, at the top level and inside \`group\`/\`section\` children.
+
+| type | Description |
+| --- | --- |
+${customComponents
+  .map((c) => `| \`${c.type}\` | ${c.description ?? "Custom component"} |`)
+  .join("\n")}
+
+${customComponents
+  .map(
+    (c) =>
+      `### \`${c.type}\`\n\n${c.description ?? ""}\n\nExample:\n\n\`\`\`json\n${JSON.stringify(c.example ?? { type: c.type }, null, 2)}\n\`\`\``
+  )
+  .join("\n\n")}
+`
+      : "";
+
   const prompt = `# agent-report protocol v${PROTOCOL_VERSION}
 
 You are generating a structured JSON report for the \`agent-report\` CLI.
@@ -35,7 +62,7 @@ The report is rendered as a styled HTML page and can be exported as PDF.
 | \`image\` | Image | \`src\` (data:image/* or relative path), \`alt\`, \`caption?\` |
 | \`group\` | Group components in a grid | \`title?\`, \`children\` (component[]) |
 | \`section\` | Titled section | \`title\`, \`description?\`, \`children\` (component[]) |
-
+${customSection}
 ## Example
 
 ${JSON.stringify(exampleReports["test-failure-summary"], null, 2)}
