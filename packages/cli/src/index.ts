@@ -20,6 +20,7 @@ import { handleSchema } from "./commands/schema.ts";
 import { handlePrompt } from "./commands/prompt.ts";
 import { handleNewComponent } from "./commands/new-component.ts";
 import { loadCustomComponents } from "./components-loader.ts";
+import { getVersion } from "./version.ts";
 import { listCustomComponents } from "@agent-report/renderer/custom";
 // handleMcp is imported lazily below to avoid loading the MCP SDK at startup.
 
@@ -87,7 +88,7 @@ async function main() {
   }
 
   if (values.version) {
-    console.log("0.1.0");
+    console.log(await getVersion());
     process.exit(0);
   }
 

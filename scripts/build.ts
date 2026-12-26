@@ -27,7 +27,11 @@ const args = process.argv.slice(2);
 const shouldBuildNpm = !args.includes("--binary") || args.includes("--all");
 const shouldBuildBinary = args.includes("--binary") || args.includes("--all");
 
-const version = "0.1.0";
+// The workspace root package.json is the single source of truth for the
+// version; the release workflow overrides it from the git tag at publish time.
+const version = (
+  JSON.parse(await Bun.file(join(root, "package.json")).text()) as { version: string }
+).version;
 
 async function buildNpmPackage() {
   console.log("📦 Building npm package...");
