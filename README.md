@@ -11,7 +11,7 @@ Coding agent          agent-report CLI                    Developer
      │                      │                                 │
      │  1. JSON report      │                                 │
      │ ──────────────────▶  │  2. Validate (Zod)              │
-     │                      │  3. Render (Astro)              │
+     │                      │  3. Render (HTML)               │
      │                      │  4. Serve on localhost          │
      │                      │ ─────────────────────────────▶  │  5. Review in browser
      │                      │                                 │  6. Export PDF / --out
@@ -24,7 +24,7 @@ The agent generates structured JSON. The CLI validates it, renders it with a pre
 | Package | Description |
 | --- | --- |
 | [`packages/protocol`](packages/protocol) | Versioned Zod schemas, JSON Schema generation, agent-friendly validation errors. Single source of truth. |
-| [`packages/renderer`](packages/renderer) | Prebuilt Astro components (one per protocol component) with browser and print styling. |
+| [`packages/renderer`](packages/renderer) | Server-side renderer: one function per protocol component, a themeable palette, and precompiled browser/print styles. |
 | [`packages/cli`](packages/cli) | CLI entry point, commands, localhost server, PDF export, session storage, MCP adapter. |
 
 ## Project layout
@@ -42,17 +42,17 @@ agent-report/
 │   │       ├── validate.ts          # Agent-friendly validation errors
 │   │       ├── json-schema.ts       # Zod → JSON Schema
 │   │       └── index.ts
-│   ├── renderer/              # Prebuilt Astro renderer
+│   ├── renderer/              # Server-side renderer (one HTML string per report)
 │   │   └── src/
-│   │       ├── components/    # Text, Status, Metric, Table, Chart, List, Code, Image, Group, Section
-│   │       ├── layouts/       # Report.astro (main layout)
-│   │       ├── lib/           # markdown.ts (sanitized), highlight.ts (Shiki), render.ts (dispatch)
-│   │       ├── styles/        # global.css (Tailwind), print.css (PDF/print)
-│   │       └── pages/         # Dev preview page
+│   │       ├── lib/           # render.ts (dispatch), theme.ts (palette), markdown.ts,
+│   │       │                  # highlight.ts (Shiki), styles.ts, custom.ts (registry)
+│   │       ├── styles/        # global.css (semantic layer + Tailwind), print.css (PDF/print)
+│   │       └── pages/         # Dev preview (renders through the production path)
 │   └── cli/                   # Command-line interface
 │       └── src/
 │           ├── index.ts       # Entry point + arg parsing
 │           ├── commands/      # render, schema, prompt, new-component, mcp
+│           ├── theme-loader.ts # --theme / --css resolution
 │           ├── server/        # Localhost HTTP server (token-authenticated)
 │           ├── pdf/           # Browser detection + PDF export
 │           ├── storage/       # Session management, temp cleanup, --out preservation
@@ -106,6 +106,8 @@ agent-report/
 - [x] `--schema` and `--prompt` discovery modes
 - [x] One-shot JSON input from file or stdin
 - [x] TypeScript renderer producing standalone HTML (all 10 component types)
+- [x] Themeable palette via CSS custom properties (`--theme light|dark|auto|<file>`)
+- [x] Responsive layout: mobile-first column, scrolling tables, collapsible grids
 - [x] Sanitized Markdown (scripts, iframes, remote images stripped)
 - [x] Syntax highlighting via Shiki
 - [x] Print styles (A4 + US Letter, repeating table headers, break controls)
@@ -118,7 +120,6 @@ agent-report/
 ### Known limitations
 
 - [ ] PDF export requires an installed Chrome/Edge/Chromium (none in CI)
-- [ ] `.astro` components are design reference only — production rendering uses the TS renderer in `packages/renderer/src/lib/render.ts`
 - [ ] Streaming JSONL input deferred
 - [ ] No real-agent acceptance testing yet
 
@@ -168,6 +169,31 @@ output. Inside this repo, `--new-component` defaults to
 `packages/renderer/src/components/custom`. See
 [docs/custom-components.md](docs/custom-components.md) for the module format,
 authoring rules, and security model.
+
+## Theming
+
+Reports resolve every color through CSS custom properties, so a palette can be
+changed at render time without rebuilding anything:
+
+```bash
+agent-report report.json --theme dark          # dark on screen, light PDF
+agent-report report.json --theme auto          # follows prefers-color-scheme
+agent-report report.json --theme ./theme.json  # your own palette
+agent-report report.json --css ./brand.css     # full control, appended last
+```
+
+```json
+{
+  "colors": { "foreground": "#0f172a", "success": "#16a34a" },
+  "chart": ["#0ea5e9", "#8b5cf6", "#10b981"],
+  "dark": { "colors": { "background": "#0b1220" } }
+}
+```
+
+Palette values are HSL triplets (hex, `rgb()`, and `hsl()` are converted), which
+lets utilities tint them. `print` defaults to the light palette so PDFs stay
+printable. See [docs/theming.md](docs/theming.md) for the token list, the
+responsive rules, and the semantic class vocabulary used by components.
 
 ## License
 

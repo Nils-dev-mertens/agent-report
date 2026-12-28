@@ -1,6 +1,10 @@
 /* ==========================================================================
    Print styles — PDF quality is a primary requirement, not an afterthought.
    Tested against the multi-page fixture for both A4 and US Letter.
+
+   Color values are not set here: the renderer emits a `@media print` palette
+   override (src/lib/theme.ts) so PDFs are always printed on the theme's print
+   palette, which defaults to the light one.
    ========================================================================== */
 
 @page {
@@ -19,8 +23,8 @@
   }
 
   body {
-    background: white;
-    color: black;
+    background: hsl(var(--ar-background));
+    color: hsl(var(--ar-foreground));
   }
 
   /* --- Page breaks ---------------------------------------------------- */
@@ -95,7 +99,7 @@
   /* --- Status: understandable without colour ----------------------------- */
 
   .component-status {
-    border: 1px solid #999;
+    border: 1px solid hsl(var(--ar-border));
     border-left-width: 4px;
   }
 
@@ -104,33 +108,29 @@
     font-weight: bold;
   }
 
-  .status-label::after {
-    content: "";
-  }
-
   /* --- Groups & metrics --------------------------------------------------- */
 
   .component-group {
     break-inside: avoid;
-    border: 1px solid #ccc;
+    border: 1px solid hsl(var(--ar-border));
   }
 
   .component-metric {
     break-inside: avoid;
-    border: 1px solid #ccc;
+    border: 1px solid hsl(var(--ar-border));
   }
 
   /* --- Links ---------------------------------------------------------------- */
 
   a {
-    color: black;
+    color: hsl(var(--ar-foreground));
     text-decoration: underline;
   }
 
   a[href^="http"]::after {
     content: " (" attr(href) ")";
     font-size: 8pt;
-    color: #555;
+    color: hsl(var(--ar-muted-foreground));
     word-break: break-all;
   }
 

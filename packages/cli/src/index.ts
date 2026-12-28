@@ -39,6 +39,8 @@ Options:
   --no-open         Do not open the browser after rendering
   --port <number>   Port for the local server (default: random)
   --components <dir>  Load custom components from a directory (repeatable)
+  --theme <name|file> Theme: light (default), dark, auto, or a JSON theme file
+  --css <file>      Extra CSS appended after the compiled stylesheet
   --help            Show this help
   --version         Show version
 
@@ -48,6 +50,8 @@ Examples:
   agent-report report.json --pdf report.pdf
   agent-report --new-component changelog
   agent-report report.json --components ./agent-report/components
+  agent-report report.json --theme dark
+  agent-report report.json --theme ./theme.json --css ./brand.css
   some-agent --output json | agent-report
 `;
 
@@ -71,6 +75,8 @@ async function main() {
       prompt: { type: "boolean", default: false },
       "new-component": { type: "string" },
       components: { type: "string", multiple: true },
+      theme: { type: "string" },
+      css: { type: "string" },
       out: { type: "string" },
       pdf: { type: "string" },
       "no-open": { type: "boolean", default: false },
@@ -139,6 +145,8 @@ async function main() {
     pdf: typeof values.pdf === "string" ? values.pdf : undefined,
     open: !values["no-open"],
     port: typeof values.port === "string" ? parseInt(values.port, 10) : undefined,
+    theme: typeof values.theme === "string" ? values.theme : undefined,
+    css: typeof values.css === "string" ? values.css : undefined,
   });
 }
 

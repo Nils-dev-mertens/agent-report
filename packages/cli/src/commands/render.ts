@@ -4,6 +4,7 @@ import { readInput } from "../input/index.ts";
 import { createSession } from "../storage/index.ts";
 import { startServer } from "../server/index.ts";
 import { exportPdf } from "../pdf/index.ts";
+import { loadCss, loadTheme, type ThemeSelection } from "../theme-loader.ts";
 import { renderReportToHtml } from "@agent-report/renderer";
 
 export interface RenderOptions {
@@ -17,6 +18,10 @@ export interface RenderOptions {
   open: boolean;
   /** Preferred port for the local server. */
   port?: number;
+  /** Built-in theme name or path to a JSON theme file. */
+  theme?: string;
+  /** Path to a CSS file appended after the compiled stylesheet. */
+  css?: string;
 }
 
 /**
@@ -54,10 +59,21 @@ export async function handleRender(options: RenderOptions): Promise<void> {
 
   const report = result.data;
 
-  // 3. Render to HTML.
+  // 3. Resolve styling, then render to HTML.
+  let theme: ThemeSelection;
+  let css: string | undefined;
+  try {
+    theme = await loadTheme(options.theme);
+    css = await loadCss(options.css);
+  } catch (err) {
+    console.error("agent-report: styling error");
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+
   let html: string;
   try {
-    html = await renderReportToHtml(report);
+    html = await renderReportToHtml(report, { theme, css });
   } catch (err) {
     console.error("agent-report: renderer error");
     console.error(err instanceof Error ? err.message : String(err));

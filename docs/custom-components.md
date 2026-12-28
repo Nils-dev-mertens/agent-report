@@ -83,6 +83,13 @@ const component: CustomComponentModule = {
 export default component;
 ```
 
+Custom components get the theme automatically: the report's palette and
+stylesheets are already inlined in the document, so `ar-*` classes and
+`text-muted-foreground` resolve against the user's theme. To add styles beyond
+the vocabulary, tell the user to pass a CSS file with `--css`, or ship the CSS
+with the component directory — arbitrary classes are not compiled into the
+renderer's stylesheet.
+
 The render context provides two helpers:
 
 - `escapeHtml(value)` — escape a string before interpolating it into HTML.
@@ -98,8 +105,14 @@ The scaffolded `PROMPT.md` carries these rules; they are reproduced here:
 2. **Markdown stays sanitized.** Use `ctx.renderMarkdown` for Markdown fields.
 3. **No client-side JS, no remote scripts/styles, no iframes.** Reports are
    standalone server-rendered HTML with a strict CSP.
-4. **Tailwind classes only**, including `print:` variants. Inline `style` is
-   acceptable only for dynamic widths/heights (the chart component's pattern).
+4. **Style with the semantic vocabulary**, not raw palette utilities. Use
+   `ar-card`, `ar-panel`, `ar-surface`, `ar-label`, `ar-caption`, `ar-title`,
+   `ar-table`, `ar-value-good|bad|neutral`, `ar-callout` + `ar-tone-*`, and
+   `ar-series-1..6` (see [theming.md](theming.md)). These are always present in
+   the compiled stylesheet and follow the active theme. Arbitrary Tailwind
+   classes only work if the renderer's own source happens to use them, so do not
+   rely on them. Inline `style` is acceptable only for dynamic widths/heights
+   (the chart component's pattern).
 5. **Print by design.** Add `print:break-inside-avoid` to cards, rows, and
    figures so PDF pages don't split them.
 6. **JSON-serializable props.** No functions or class instances.

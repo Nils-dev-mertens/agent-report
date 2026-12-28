@@ -1,15 +1,15 @@
 ---
-// This page is the dev/preview entry for the renderer.
-// In production the CLI injects report data into the prebuilt output.
-// Run `bun run dev` in this package to preview components against fixtures.
-import Layout from "../layouts/Report.astro";
-import { exampleReports } from "@agent-report/protocol";
-
-const report = exampleReports["test-failure-summary"]!;
+// The renderer emits complete documents, so the preview is an endpoint
+// (`preview.ts`). This page just forwards to it.
 ---
-
-<Layout report={report}>
-  <p class="text-sm text-muted-foreground">
-    Preview render. In production the CLI injects validated report data here.
-  </p>
-</Layout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content="0; url=/preview" />
+    <title>agent-report renderer preview</title>
+  </head>
+  <body>
+    <p><a href="/preview">Open the renderer preview</a></p>
+  </body>
+</html>

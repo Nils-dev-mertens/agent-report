@@ -2,9 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Palette values live in CSS custom properties (--ar-*), emitted per document
+ * by src/lib/theme.ts. Nothing here hardcodes a color, so a report can be
+ * re-themed at render time without rebuilding this stylesheet.
+ */
+
 @layer base {
   html {
     @apply scroll-smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -14,9 +21,11 @@
 }
 
 @layer components {
-  /* Prose-style defaults for sanitized Markdown output */
+  /* --- Sanitized Markdown defaults --------------------------------------- */
+
   .prose {
     @apply text-foreground leading-relaxed;
+    overflow-wrap: anywhere;
   }
   .prose h1 { @apply mb-4 mt-6 text-2xl font-bold tracking-tight; }
   .prose h2 { @apply mb-3 mt-5 text-xl font-semibold tracking-tight; }
@@ -35,4 +44,61 @@
   .prose table { @apply mb-3 w-full border-collapse text-sm; }
   .prose th { @apply border-b-2 border-border px-3 py-2 text-left font-semibold; }
   .prose td { @apply border-b border-border px-3 py-2; }
+
+  /* Markdown tables scroll instead of overflowing narrow viewports. */
+  @media (max-width: 639px) {
+    .prose table { display: block; overflow-x: auto; }
+  }
+  .prose :where(img) { @apply h-auto max-w-full rounded; }
+
+  /* --- Semantic vocabulary ------------------------------------------------
+   *
+   * Public contract for custom components (docs/custom-components.md). These
+   * classes are always present in the compiled stylesheet, unlike arbitrary
+   * Tailwind utilities, which only exist when the renderer's own source uses
+   * them. Prefer these names over raw palette utilities.
+   */
+
+  /* Containers */
+  .ar-card { @apply rounded-lg border border-border; }
+  .ar-panel { @apply rounded-lg border border-border bg-muted/40; }
+  .ar-surface { @apply rounded-lg border border-border bg-muted/50; }
+
+  /* Text roles */
+  .ar-label { @apply text-sm text-muted-foreground; }
+  .ar-caption { @apply text-sm text-muted-foreground; }
+  .ar-title { @apply font-semibold tracking-tight; }
+
+  /* Metric value tones */
+  .ar-value-neutral { color: hsl(var(--ar-foreground)); }
+  .ar-value-good { color: hsl(var(--ar-success-text)); }
+  .ar-value-bad { color: hsl(var(--ar-error-text)); }
+
+  /* Semantic states: set --ar-tone for one of the four statuses. */
+  .ar-tone-success { --ar-tone: var(--ar-success); --ar-tone-text: var(--ar-success-text); }
+  .ar-tone-warning { --ar-tone: var(--ar-warning); --ar-tone-text: var(--ar-warning-text); }
+  .ar-tone-error { --ar-tone: var(--ar-error); --ar-tone-text: var(--ar-error-text); }
+  .ar-tone-info { --ar-tone: var(--ar-info); --ar-tone-text: var(--ar-info-text); }
+
+  .ar-callout {
+    border-left-width: 4px;
+    border-radius: 0.5rem;
+    background-color: hsl(var(--ar-tone, var(--ar-muted)) / 0.1);
+    border-color: hsl(var(--ar-tone, var(--ar-muted)) / 0.32);
+    border-left-color: hsl(var(--ar-tone, var(--ar-muted)));
+  }
+  .ar-callout-text { color: hsl(var(--ar-tone-text, var(--ar-foreground))); }
+
+  /* Data display */
+  .ar-table { @apply w-full border-collapse; }
+  .ar-table th { @apply border-b-2 border-border text-left font-semibold; }
+  .ar-table td { @apply border-b border-border align-top; overflow-wrap: anywhere; }
+
+  /* Categorical chart colors (cycle through --ar-chart-1..6). */
+  .ar-series-1 { background-color: hsl(var(--ar-chart-1)); }
+  .ar-series-2 { background-color: hsl(var(--ar-chart-2)); }
+  .ar-series-3 { background-color: hsl(var(--ar-chart-3)); }
+  .ar-series-4 { background-color: hsl(var(--ar-chart-4)); }
+  .ar-series-5 { background-color: hsl(var(--ar-chart-5)); }
+  .ar-series-6 { background-color: hsl(var(--ar-chart-6)); }
 }

@@ -82,8 +82,8 @@ const component: CustomComponentModule = {
     const items = entries
       .map((entry) => \`      <li class="print:break-inside-avoid">\${escapeHtml(entry)}</li>\`)
       .join("\\n");
-    return \`<section class="component component-${name} rounded-lg border border-border p-4 print:break-inside-avoid print:p-3">
-  <h2 class="mb-3 text-xl font-semibold tracking-tight print:text-base">\${escapeHtml(title)}</h2>
+    return \`<section class="component component-${name} ar-card p-3 sm:p-4 print:break-inside-avoid print:p-3">
+  <h2 class="ar-title mb-3 text-lg sm:text-xl print:text-base">\${escapeHtml(title)}</h2>
   <ul class="list-disc space-y-2 pl-5 print:space-y-1">
 \${items}
   </ul>
@@ -124,9 +124,13 @@ Each component is a single \`.ts\` file with a default export:
    scripts, and remote images.
 3. No client-side JavaScript, no remote scripts or stylesheets, no \`<iframe>\`.
    Reports must render as standalone server-side HTML.
-4. Style with Tailwind classes only, including \`print:\` variants. Avoid inline
-   \`style\` attributes except for dynamic widths/heights (see the chart
-   component for the accepted pattern).
+4. Style with the semantic classes from docs/theming.md: \`ar-card\`, \`ar-panel\`,
+   \`ar-surface\`, \`ar-label\`, \`ar-caption\`, \`ar-title\`, \`ar-table\`,
+   \`ar-value-good|bad|neutral\`, \`ar-callout\` + \`ar-tone-*\`, and
+   \`ar-series-1..6\`. These are always in the compiled stylesheet and follow the
+   active theme. Arbitrary Tailwind utilities only work if the renderer's own
+   source happens to use them — do not rely on them. Avoid inline \`style\`
+   except for dynamic widths/heights (see the chart component).
 5. Keep atomic blocks printable: add \`print:break-inside-avoid\` to cards,
    rows, and figures so PDF pages don't split them.
 6. Props must be JSON-serializable — no functions, class instances, or
