@@ -30,7 +30,13 @@ export interface RenderOptions {
    * requires rebuilding the stylesheet.
    */
   theme?: ThemeInput;
-  /** Extra CSS appended after the compiled stylesheet, for full overrides. */
+  /**
+   * CSS generated for registered custom components (their Tailwind utilities).
+   * Comes after the shipped stylesheet so it can extend it, before `css` so
+   * user overrides still win.
+   */
+  componentCss?: string;
+  /** Extra CSS appended last, for full overrides. */
   css?: string;
 }
 
@@ -54,6 +60,9 @@ export async function renderReportToHtml(
   const colorSchemeMeta = themeSupportsDark(theme)
     ? `\n  <meta name="color-scheme" content="light dark" />`
     : "";
+  const componentCssBlock = options.componentCss
+    ? `\n  <style>${options.componentCss}</style>`
+    : "";
   const customCssBlock = options.css ? `\n  <style>${options.css}</style>` : "";
 
   return `<!doctype html>
@@ -65,7 +74,7 @@ export async function renderReportToHtml(
   <title>${escapeHtml(report.title)}</title>
   <style>${themeToCss(theme)}</style>
   <style>${globalCss}</style>
-  <style media="print">${printCss}</style>${customCssBlock}
+  <style media="print">${printCss}</style>${componentCssBlock}${customCssBlock}
 </head>
 <body class="bg-background text-foreground font-sans antialiased">
   <main class="report mx-auto w-full max-w-report px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">
@@ -372,6 +381,8 @@ function escapeHtml(str: string): string {
 }
 
 export type { Report, Component };
+
+export { globalCss, printCss } from "./styles.ts";
 
 export {
   normalizeTheme,

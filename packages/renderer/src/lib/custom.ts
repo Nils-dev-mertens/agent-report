@@ -1,6 +1,7 @@
 import {
   BUILT_IN_COMPONENT_TYPES,
   customSchemaType,
+  z,
   type CustomComponentSchema,
 } from "@agent-report/protocol";
 
@@ -13,6 +14,16 @@ export interface CustomComponentContext {
 }
 
 /**
+ * Builds a component schema from the host's Zod instance.
+ *
+ * Preferred over importing Zod in the component file: a component that imports
+ * `@agent-report/protocol` only resolves when it sits inside a project that has
+ * the package installed, whereas a factory needs no runtime import at all
+ * (`import type` is erased). The host supplies `z` when registering.
+ */
+export type SchemaFactory = (zod: typeof z) => CustomComponentSchema;
+
+/**
  * A locally authored component module, loaded from a components directory.
  * Registered modules extend validation and rendering without changing
  * the agent-report repo itself.
@@ -20,8 +31,11 @@ export interface CustomComponentContext {
 export interface CustomComponentModule {
   /** Unique kebab-case discriminator, e.g. "changelog". Must not collide with built-in types. */
   type: string;
-  /** Zod object schema with a matching `type` literal. Validates the component's props. */
-  schema: CustomComponentSchema;
+  /**
+   * Zod object schema with a matching `type` literal, or a factory that receives
+   * the host's Zod instance. Validates the component's props.
+   */
+  schema: CustomComponentSchema | SchemaFactory;
   /** Short description shown in `--prompt` output for agents. */
   description?: string;
   /** Example JSON object shown in `--prompt` output for agents. */
@@ -30,7 +44,12 @@ export interface CustomComponentModule {
   render: (props: unknown, ctx: CustomComponentContext) => Promise<string> | string;
 }
 
-const registry = new Map<string, CustomComponentModule>();
+/** A registered module, whose schema has already been resolved to a Zod object. */
+export interface RegisteredCustomComponent extends Omit<CustomComponentModule, "schema"> {
+  schema: CustomComponentSchema;
+}
+
+const registry = new Map<string, RegisteredCustomComponent>();
 
 const TYPE_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
@@ -56,10 +75,8 @@ export function registerCustomComponent(module: CustomComponentModule): void {
   if (registry.has(module.type)) {
     throw new Error(`custom component type "${module.type}" is already registered`);
   }
-  if (!module.schema || typeof module.schema.safeParse !== "function") {
-    throw new Error(`custom component "${module.type}" must provide a Zod schema`);
-  }
-  if (customSchemaType(module.schema) !== module.type) {
+  const schema = resolveSchema(module);
+  if (customSchemaType(schema) !== module.type) {
     throw new Error(
       `custom component "${module.type}" schema must be a z.object with type: z.literal("${module.type}")`
     );
@@ -67,16 +84,48 @@ export function registerCustomComponent(module: CustomComponentModule): void {
   if (typeof module.render !== "function") {
     throw new Error(`custom component "${module.type}" must provide a render function`);
   }
-  registry.set(module.type, module);
+  registry.set(module.type, { ...module, schema });
+}
+
+/**
+ * Normalize the module's schema: either a ready Zod object, or a factory that
+ * receives the host's Zod instance so the component needs no runtime import.
+ */
+function resolveSchema(module: CustomComponentModule): CustomComponentSchema {
+  const { schema } = module;
+
+  if (typeof schema === "function") {
+    let built: unknown;
+    try {
+      built = schema(z);
+    } catch (err) {
+      throw new Error(
+        `custom component "${module.type}" schema factory threw: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+    if (!built || typeof (built as CustomComponentSchema).safeParse !== "function") {
+      throw new Error(
+        `custom component "${module.type}" schema factory must return a Zod schema`
+      );
+    }
+    return built as CustomComponentSchema;
+  }
+
+  if (!schema || typeof schema.safeParse !== "function") {
+    throw new Error(
+      `custom component "${module.type}" must provide a Zod schema or a (z) => schema factory`
+    );
+  }
+  return schema;
 }
 
 /** Look up a registered custom component by type discriminator. */
-export function getCustomComponent(type: string): CustomComponentModule | undefined {
+export function getCustomComponent(type: string): RegisteredCustomComponent | undefined {
   return registry.get(type);
 }
 
 /** List all registered custom components, in registration order. */
-export function listCustomComponents(): CustomComponentModule[] {
+export function listCustomComponents(): RegisteredCustomComponent[] {
   return [...registry.values()];
 }
 

@@ -12,6 +12,7 @@ const read = (relative: string) => readFile(join(rendererDir, relative), "utf-8"
 const compiledCss = await read("src/lib/compiled-tailwind.css");
 const globalCss = await read("src/styles/global.css");
 const tailwindConfig = await read("tailwind.config.mjs");
+const tailwindTheme = await read("tailwind-theme.mjs");
 const printCssAuthored = await read("src/styles/print.css");
 
 function escapeForRegex(value: string): string {
@@ -58,10 +59,17 @@ describe("stylesheets stay in sync with the theme", () => {
   });
 
   test("the Tailwind palette exposes exactly the theme tokens", () => {
-    const wired = [...tailwindConfig.matchAll(/token\("([a-z0-9-]+)"\)/g)].map(
+    const wired = [...tailwindTheme.matchAll(/token\("([a-z0-9-]+)"\)/g)].map(
       (match) => match[1] as string
     );
     expect(new Set(wired)).toEqual(new Set<string>(THEME_COLOR_TOKENS));
+  });
+
+  test("the build config and the runtime compiler share one theme object", () => {
+    // Both the precompiled stylesheet and render-time compilation of custom
+    // component classes must read the same palette, or they drift.
+    expect(tailwindConfig).toContain("tailwind-theme.mjs");
+    expect(tailwindConfig).toContain("extend: themeExtend");
   });
 
   test("no component hardcodes a palette color", async () => {

@@ -56,26 +56,37 @@ my-components/Changelog.ts ──► agent-report report.json --components ./my-
   registry (`packages/renderer/src/lib/custom.ts`) when a type isn't built-in.
 - **Discovery** — `--schema` and `--prompt` include registered custom
   components, so agents learn about them through the usual channels.
+- **Loading** — modules may live anywhere: a component directory is imported by
+  absolute path, and the schema factory receives the host's Zod, so a component
+  needs no runtime imports at runtime. (A type-only `import type` is erased and
+  always resolves.)
+- **Styling** — utilities used by custom components are compiled when the report
+  renders, using the project's own Tailwind and the same theme
+  (`packages/renderer/tailwind-theme.mjs`) as the precompiled stylesheet. So
+  `p-4`, `text-sm`, `sm:`/`print:` variants, and theme tokens like `bg-muted`
+  behave exactly as they do in built-in components. The `ar-*` vocabulary is
+  always available even without Tailwind.
+
+  Compilation needs `tailwindcss` in the project (`bun add -d tailwindcss`).
+  Without it, reports still render; the CLI names the classes that could not be
+  compiled and suggests `--css`.
 
 ## Module anatomy
 
 ```ts
-import { z } from "@agent-report/protocol";
 import type { CustomComponentModule } from "@agent-report/renderer/custom";
-
-const schema = z.object({
-  type: z.literal("changelog"),
-  title: z.string().min(1).max(200),
-  entries: z.array(z.string().min(1).max(500)).min(1).max(100),
-});
 
 const component: CustomComponentModule = {
   type: "changelog",
-  schema,
+  schema: (z) => z.object({                      // factory: no runtime import
+    type: z.literal("changelog"),
+    title: z.string().min(1).max(200),
+    entries: z.array(z.string().min(1).max(500)).min(1).max(100),
+  }),
   description: "A titled list of entries.",       // shown by --prompt
   example: { type: "changelog", title: "...", entries: ["..."] }, // shown by --prompt
   render(props, { escapeHtml, renderMarkdown }) {
-    const { title, entries } = props as z.infer<typeof schema>;
+    const { title, entries } = props as { title: string; entries: string[] };
     // ... return an HTML string
   },
 };
@@ -85,10 +96,9 @@ export default component;
 
 Custom components get the theme automatically: the report's palette and
 stylesheets are already inlined in the document, so `ar-*` classes and
-`text-muted-foreground` resolve against the user's theme. To add styles beyond
-the vocabulary, tell the user to pass a CSS file with `--css`, or ship the CSS
-with the component directory — arbitrary classes are not compiled into the
-renderer's stylesheet.
+`text-muted-foreground` resolve against the user's theme, and Tailwind utilities
+used by the component are compiled alongside them. `--css` remains the escape
+hatch for anything Tailwind cannot express.
 
 The render context provides two helpers:
 
@@ -149,11 +159,22 @@ agent.
 
 ## Limitations
 
+Loading and rendering custom components works everywhere: any directory, with
+or without a surrounding project. Styling them differs by distribution, because
+compiling Tailwind utilities needs a Tailwind install the process can load:
+
+| Distribution | Loads components | Compiles their Tailwind utilities |
+| --- | --- | --- |
+| In this repo (`bun run packages/cli/src/index.ts`) | yes | yes |
+| npm package + `tailwindcss` in the project | yes | yes |
+| npm package without `tailwindcss` | yes | no — `ar-*` and `--css` only |
+| Single binary (`--binary`) | yes | no — Bun binaries cannot load external packages |
+
+When utilities cannot be compiled, the CLI lists the classes it could not
+resolve and points at the remedies, so nothing fails silently. `ar-*` classes
+and `--css` work in every case.
+
 - Loading custom components requires the Bun runtime (the CLI imports `.ts`
-  files directly). The compiled single-binary build does not support
-  `--components`.
+  files directly).
 - The MCP adapter (`agent-report mcp`) does not load `--components` yet; custom
   components currently work with one-shot renders, `--schema`, and `--prompt`.
-- Custom component modules must be able to resolve `@agent-report/protocol`
-  (for `z`) — run from a project that has the package installed, or from inside
-  this repo.

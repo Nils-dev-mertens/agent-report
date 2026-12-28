@@ -57,20 +57,18 @@ function toFileName(name: string): string {
 }
 
 function componentTemplate(name: string): string {
-  return `import { z } from "@agent-report/protocol";
-import type { CustomComponentModule } from "@agent-report/renderer/custom";
+  return `import type { CustomComponentModule } from "@agent-report/renderer/custom";
 
-const schema = z.object({
-  type: z.literal("${name}"),
-  title: z.string().min(1).max(200),
-  entries: z.array(z.string().min(1).max(500)).min(1).max(100),
-});
-
-type Props = z.infer<typeof schema>;
-
+// No runtime imports: the schema factory receives the host's Zod instance, so
+// this file loads the same way wherever it lives. (A type-only import is erased
+// before execution and therefore always resolves.)
 const component: CustomComponentModule = {
   type: "${name}",
-  schema,
+  schema: (z) => z.object({
+    type: z.literal("${name}"),
+    title: z.string().min(1).max(200),
+    entries: z.array(z.string().min(1).max(500)).min(1).max(100),
+  }),
   description: "A titled list of entries.",
   example: {
     type: "${name}",
@@ -78,7 +76,7 @@ const component: CustomComponentModule = {
     entries: ["First entry", "Second entry"],
   },
   render(props, { escapeHtml }) {
-    const { title, entries } = props as Props;
+    const { title, entries } = props as { title: string; entries: string[] };
     const items = entries
       .map((entry) => \`      <li class="print:break-inside-avoid">\${escapeHtml(entry)}</li>\`)
       .join("\\n");
@@ -124,12 +122,14 @@ Each component is a single \`.ts\` file with a default export:
    scripts, and remote images.
 3. No client-side JavaScript, no remote scripts or stylesheets, no \`<iframe>\`.
    Reports must render as standalone server-side HTML.
-4. Style with the semantic classes from docs/theming.md: \`ar-card\`, \`ar-panel\`,
+4. Style with the semantic classes from docs/theming.md — \`ar-card\`, \`ar-panel\`,
    \`ar-surface\`, \`ar-label\`, \`ar-caption\`, \`ar-title\`, \`ar-table\`,
-   \`ar-value-good|bad|neutral\`, \`ar-callout\` + \`ar-tone-*\`, and
-   \`ar-series-1..6\`. These are always in the compiled stylesheet and follow the
-   active theme. Arbitrary Tailwind utilities only work if the renderer's own
-   source happens to use them — do not rely on them. Avoid inline \`style\`
+   \`ar-value-good|bad|neutral\`, \`ar-callout\` + \`ar-tone-*\`, \`ar-series-1..6\` —
+   and with ordinary Tailwind utilities (\`p-4\`, \`text-sm\`, \`sm:\`/\`print:\`
+   variants). Utilities used here are compiled when the report renders, as long
+   as \`tailwindcss\` is installed in the project; the semantic classes always
+   work. Prefer theme tokens (\`bg-muted\`, \`text-foreground\`) over raw palette
+   colors so the component follows the active theme. Avoid inline \`style\`
    except for dynamic widths/heights (see the chart component).
 5. Keep atomic blocks printable: add \`print:break-inside-avoid\` to cards,
    rows, and figures so PDF pages don't split them.
@@ -137,7 +137,10 @@ Each component is a single \`.ts\` file with a default export:
    undefined required fields.
 7. Custom components can appear at the top level of a report and inside
    \`group\`/\`section\` children. They cannot nest other components themselves.
-8. After editing, verify by rendering a report that uses the component:
+8. Import nothing at runtime. Build the schema with the factory
+   (\`schema: (z) => z.object({...})\`) so the module loads from any directory,
+   including outside a project. A type-only import is fine — it is erased.
+9. After editing, verify by rendering a report that uses the component:
    \`agent-report report.json --components <this dir>\`.
 `;
 

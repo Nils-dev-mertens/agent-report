@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/lib/render.ts",
     "./custom": "./src/lib/custom.ts",
-    "./theme": "./src/lib/theme.ts"
+    "./theme": "./src/lib/theme.ts",
+    "./tailwind-theme.mjs": "./tailwind-theme.mjs"
   },
   "scripts": {
     "dev": "astro dev",

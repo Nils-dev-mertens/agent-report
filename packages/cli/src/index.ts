@@ -147,6 +147,7 @@ async function main() {
     port: typeof values.port === "string" ? parseInt(values.port, 10) : undefined,
     theme: typeof values.theme === "string" ? values.theme : undefined,
     css: typeof values.css === "string" ? values.css : undefined,
+    componentDirs,
   });
 }
 
