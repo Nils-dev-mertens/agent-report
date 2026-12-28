@@ -111,9 +111,34 @@ which are also the supported vocabulary for custom components:
 These are guaranteed to be in the compiled stylesheet, unlike arbitrary
 Tailwind utilities, which only exist when the renderer's own source uses them.
 
+## Layout width
+
+The reading column is 64rem (1024px) — wide enough for four-column tables,
+side-by-side charts, and three-up metric grids, still centered with margins on
+large displays. It is a single design token:
+
+```js
+// packages/renderer/tailwind.config.mjs
+maxWidth: { report: "64rem" }
+```
+
+To change it for a specific report without rebuilding:
+
+```bash
+agent-report report.json --css ./wider.css
+```
+
+```css
+.report { max-width: 72rem }
+```
+
+Custom CSS is appended after the compiled stylesheet, and `.report` has the same
+specificity as `.max-w-report`, so the later rule wins. Print is unaffected:
+`print:max-w-none` already drops the column for PDF.
+
 ## Responsive behavior
 
-Reports are mobile-first and degrade from a 52rem reading column:
+Reports are mobile-first and degrade from that column:
 
 | Element | Narrow | From 640px | Print |
 | --- | --- | --- | --- |

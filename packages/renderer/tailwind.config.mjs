@@ -38,7 +38,10 @@ export default {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       maxWidth: {
-        report: "52rem",
+        // Reading column. Override per report without a rebuild:
+        //   agent-report report.json --css ./wider.css
+        //   .report { max-width: 72rem }
+        report: "64rem",
       },
     },
   },

@@ -124,6 +124,28 @@ describe("responsive layout", () => {
   });
 });
 
+describe("layout width", () => {
+  test("the reading column leaves room for data-dense components", () => {
+    expect(compiledCss).toContain(".max-w-report{max-width:64rem}");
+  });
+
+  test("the shell applies the width token", async () => {
+    const html = await renderReportToHtml(exampleReports["test-failure-summary"]!);
+    expect(html).toContain("mx-auto w-full max-w-report");
+    expect(html).toContain("print:max-w-none");
+  });
+
+  test("caller CSS can widen it per report without a rebuild", async () => {
+    const html = await renderReportToHtml(exampleReports["test-failure-summary"]!, {
+      css: ".report{max-width:72rem}",
+    });
+    const override = html.indexOf(".report{max-width:72rem}");
+    const compiled = html.indexOf(".max-w-report{max-width:64rem}");
+    expect(override).toBeGreaterThan(-1);
+    expect(override).toBeGreaterThan(compiled);
+  });
+});
+
 describe("charts use the categorical palette", () => {
   test("series classes cycle through the palette", async () => {
     const result = validateReport(multiPageReport);
