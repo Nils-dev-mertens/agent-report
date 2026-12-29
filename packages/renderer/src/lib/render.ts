@@ -16,36 +16,75 @@ import { renderMarkdown } from "./markdown.ts";
 import { highlightCode } from "./highlight.ts";
 import { globalCss, printCss } from "./styles.ts";
 import { getCustomComponent } from "./custom.ts";
+import {
+  normalizeTheme,
+  themeSupportsDark,
+  themeToCss,
+  type ThemeInput,
+} from "./theme.ts";
+
+export interface RenderOptions {
+  /**
+   * Theme name ("light", "dark", "auto"), a theme object, or undefined for the
+   * default light palette. Emitted as CSS custom properties, so it never
+   * requires rebuilding the stylesheet.
+   */
+  theme?: ThemeInput;
+  /**
+   * CSS generated for registered custom components (their Tailwind utilities).
+   * Comes after the shipped stylesheet so it can extend it, before `css` so
+   * user overrides still win.
+   */
+  componentCss?: string;
+  /** Extra CSS appended last, for full overrides. */
+  css?: string;
+}
 
 /**
  * Render a validated report to a standalone HTML string.
  *
- * This is a pure TypeScript renderer that produces the same HTML output
- * as the Astro components (which serve as design reference and dev preview).
- * Server-side rendering — no client-side JavaScript required.
+ * Server-side rendering only — no client-side JavaScript. Styling is a
+ * precompiled stylesheet plus a per-document palette of CSS custom
+ * properties, so a report is self-contained and re-themable.
  */
-export async function renderReportToHtml(report: Report): Promise<string> {
+export async function renderReportToHtml(
+  report: Report,
+  options: RenderOptions = {}
+): Promise<string> {
   const bodyParts = await Promise.all(
     report.components.map((c) => renderComponent(c, 2))
   );
 
   const metadataHtml = renderMetadata(report);
+  const theme = normalizeTheme(options.theme);
+  const colorSchemeMeta = themeSupportsDark(theme)
+    ? `\n  <meta name="color-scheme" content="light dark" />`
+    : "";
+  const componentCssBlock = options.componentCss
+    ? `\n  <style>${options.componentCss}</style>`
+    : "";
+  const customCssBlock = options.css ? `\n  <style>${options.css}</style>` : "";
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />${colorSchemeMeta}
   <meta name="generator" content="${escapeHtml(report.metadata?.generator ?? "agent-report")}" />
   <title>${escapeHtml(report.title)}</title>
+  <style>${themeToCss(theme)}</style>
   <style>${globalCss}</style>
-  <style media="print">${printCss}</style>
+  <style media="print">${printCss}</style>${componentCssBlock}${customCssBlock}
 </head>
 <body class="bg-background text-foreground font-sans antialiased">
-  <main class="report mx-auto max-w-report px-6 py-10 print:max-w-none print:px-0 print:py-0">
-    <header class="report-header mb-8 border-b border-border pb-6 print:mb-4 print:pb-3">
-      <h1 class="text-3xl font-bold tracking-tight print:text-2xl">${escapeHtml(report.title)}</h1>
-      ${report.subtitle ? `<p class="mt-2 text-muted-foreground print:text-sm">${escapeHtml(report.subtitle)}</p>` : ""}
+  <main class="report mx-auto w-full max-w-report px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">
+    <header class="report-header mb-6 border-b border-border pb-4 sm:mb-8 sm:pb-6 print:mb-4 print:pb-3">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl print:text-2xl">${escapeHtml(report.title)}</h1>
+      ${
+        report.subtitle
+          ? `<p class="mt-2 text-sm text-muted-foreground sm:text-base print:text-sm">${escapeHtml(report.subtitle)}</p>`
+          : ""
+      }
       ${metadataHtml}
     </header>
     <div class="report-body space-y-6 print:space-y-3">
@@ -75,7 +114,7 @@ function renderMetadata(report: Report): string {
   }
 
   if (items.length === 0) return "";
-  return `<dl class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground print:text-xs">${items.join("")}</dl>`;
+  return `<dl class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground sm:mt-4 sm:gap-x-6 sm:text-sm print:text-xs">${items.join("")}</dl>`;
 }
 
 async function renderComponent(component: Component, level: number): Promise<string> {
@@ -111,28 +150,46 @@ async function renderComponent(component: Component, level: number): Promise<str
   }
 }
 
+/**
+ * Categorical chart colors, cycling through the theme's series palette.
+ * Kept as literal class names: Tailwind tree-shakes @layer components rules
+ * whose names never appear verbatim in the source.
+ */
+const SERIES_CLASSES = [
+  "ar-series-1",
+  "ar-series-2",
+  "ar-series-3",
+  "ar-series-4",
+  "ar-series-5",
+  "ar-series-6",
+] as const;
+
+function seriesClass(index: number): string {
+  return SERIES_CLASSES[index % SERIES_CLASSES.length] as string;
+}
+
 async function renderText(c: TextComponent): Promise<string> {
   const html = await renderMarkdown(c.content);
-  return `<div class="component component-text prose prose-neutral max-w-none print:prose-sm">${html}</div>`;
+  return `<div class="component component-text prose max-w-none">${html}</div>`;
 }
 
 async function renderStatus(c: StatusComponent): Promise<string> {
   const styles = {
-    success: { bg: "bg-green-50 border-green-200", icon: "✓", label: "Success", text: "text-green-900" },
-    warning: { bg: "bg-amber-50 border-amber-200", icon: "⚠", label: "Warning", text: "text-amber-900" },
-    error: { bg: "bg-red-50 border-red-200", icon: "✕", label: "Error", text: "text-red-900" },
-    info: { bg: "bg-blue-50 border-blue-200", icon: "ℹ", label: "Info", text: "text-blue-900" },
+    success: { icon: "✓", label: "Success", tone: "ar-tone-success" },
+    warning: { icon: "⚠", label: "Warning", tone: "ar-tone-warning" },
+    error: { icon: "✕", label: "Error", tone: "ar-tone-error" },
+    info: { icon: "ℹ", label: "Info", tone: "ar-tone-info" },
   } as const;
   const s = styles[c.status];
   const descHtml = c.description ? await renderMarkdown(c.description) : "";
 
-  return `<div class="component component-status rounded-lg border-l-4 p-4 print:border print:p-3 ${s.bg}">
-  <div class="flex items-start gap-3">
-    <span class="status-icon flex-shrink-0 text-lg font-bold print:text-base ${s.text}" aria-hidden="true">${s.icon}</span>
+  return `<div class="component component-status ar-callout ${s.tone} p-3 sm:p-4 print:p-3">
+  <div class="flex items-start gap-2 sm:gap-3">
+    <span class="status-icon ar-callout-text flex-shrink-0 text-base font-bold sm:text-lg print:text-base" aria-hidden="true">${s.icon}</span>
     <div class="min-w-0 flex-1">
-      <p class="status-label text-sm font-semibold uppercase tracking-wide print:text-xs ${s.text}">${s.label}</p>
-      <p class="status-title mt-0.5 font-medium ${s.text}">${escapeHtml(c.title)}</p>
-      ${descHtml ? `<div class="status-description mt-1 text-sm print:text-xs ${s.text}">${descHtml}</div>` : ""}
+      <p class="status-label ar-callout-text text-xs font-semibold uppercase tracking-wide print:text-xs">${s.label}</p>
+      <p class="status-title ar-callout-text mt-0.5 font-medium break-words">${escapeHtml(c.title)}</p>
+      ${descHtml ? `<div class="status-description ar-callout-text mt-1 text-sm print:text-xs">${descHtml}</div>` : ""}
     </div>
   </div>
 </div>`;
@@ -140,43 +197,43 @@ async function renderStatus(c: StatusComponent): Promise<string> {
 
 function renderMetric(c: MetricComponent): string {
   const toneStyles = {
-    neutral: "text-foreground",
-    good: "text-green-700",
-    bad: "text-red-700",
+    neutral: "ar-value-neutral",
+    good: "ar-value-good",
+    bad: "ar-value-bad",
   } as const;
   const tone = toneStyles[c.tone ?? "neutral"];
 
-  return `<div class="component component-metric rounded-lg border border-border bg-muted/50 p-4 print:border print:p-2">
-  <p class="metric-label text-sm text-muted-foreground print:text-xs">${escapeHtml(c.label)}</p>
-  <p class="metric-value mt-1 text-2xl font-bold tracking-tight print:text-lg ${tone}">${escapeHtml(c.value)}</p>
-  ${c.delta ? `<p class="metric-delta mt-1 text-sm text-muted-foreground print:text-xs">${escapeHtml(c.delta)}</p>` : ""}
+  return `<div class="component component-metric ar-surface p-3 sm:p-4 print:p-2">
+  <p class="metric-label ar-label text-xs sm:text-sm print:text-xs">${escapeHtml(c.label)}</p>
+  <p class="metric-value ${tone} mt-1 text-xl font-bold tracking-tight break-words sm:text-2xl print:text-lg">${escapeHtml(c.value)}</p>
+  ${c.delta ? `<p class="metric-delta ar-caption text-xs sm:text-sm print:text-xs">${escapeHtml(c.delta)}</p>` : ""}
 </div>`;
 }
 
 function renderTable(c: TableComponent): string {
   const caption = c.caption
-    ? `<figcaption class="mb-2 text-sm font-medium text-muted-foreground print:text-xs">${escapeHtml(c.caption)}</figcaption>`
+    ? `<figcaption class="ar-caption mb-2 text-xs sm:text-sm print:text-xs">${escapeHtml(c.caption)}</figcaption>`
     : "";
 
   const headers = c.columns
-    .map((col) => `<th class="px-3 py-2 text-left font-semibold print:px-2 print:py-1" scope="col">${escapeHtml(col)}</th>`)
+    .map((col) => `<th class="whitespace-nowrap px-2 py-2 sm:px-3 print:px-2 print:py-1" scope="col">${escapeHtml(col)}</th>`)
     .join("");
 
   const rows = c.rows
     .map((row, i) => {
       const cells = row
-        .map((cell) => `<td class="px-3 py-2 align-top print:px-2 print:py-1">${escapeHtml(cell)}</td>`)
+        .map((cell) => `<td class="px-2 py-2 sm:px-3 print:px-2 print:py-1">${escapeHtml(cell)}</td>`)
         .join("");
       const bg = i % 2 === 1 ? "bg-muted/30" : "";
-      return `<tr class="border-b border-border print:break-inside-avoid ${bg}">${cells}</tr>`;
+      return `<tr class="${bg} print:break-inside-avoid">${cells}</tr>`;
     })
     .join("");
 
-  return `<figure class="component component-table print:break-inside-auto">
+  return `<figure class="component component-table">
   ${caption}
   <div class="overflow-x-auto print:overflow-visible">
-    <table class="w-full border-collapse text-sm print:text-xs">
-      <thead><tr class="border-b-2 border-border print:border-b">${headers}</tr></thead>
+    <table class="ar-table text-xs sm:text-sm print:text-xs">
+      <thead><tr>${headers}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>
@@ -189,44 +246,45 @@ function renderChart(c: ChartComponent): string {
     label,
     value: c.values[i] ?? 0,
     pct: Math.round(((c.values[i] ?? 0) / max) * 100),
+    series: seriesClass(i),
   }));
 
   let chartHtml = "";
 
   if (c.chartType === "bar") {
-    chartHtml = `<div class="chart-bars space-y-2">${bars
+    chartHtml = `<div class="space-y-2">${bars
       .map(
-        (bar) => `<div class="flex items-center gap-3 text-sm print:text-xs">
-  <span class="w-32 flex-shrink-0 truncate text-muted-foreground" title="${escapeHtml(bar.label)}">${escapeHtml(bar.label)}</span>
-  <div class="h-5 flex-1 overflow-hidden rounded bg-muted print:h-4"><div class="h-full rounded bg-info" style="width: ${bar.pct}%"></div></div>
-  <span class="w-12 flex-shrink-0 text-right font-mono text-xs">${bar.value}</span>
+        (bar) => `<div class="flex items-center gap-2 text-xs sm:gap-3 sm:text-sm print:text-xs">
+  <span class="w-16 flex-shrink-0 truncate text-muted-foreground sm:w-32" title="${escapeHtml(bar.label)}">${escapeHtml(bar.label)}</span>
+  <div class="h-4 flex-1 overflow-hidden rounded bg-muted sm:h-5 print:h-4"><div class="${bar.series} h-full rounded" style="width: ${bar.pct}%"></div></div>
+  <span class="w-10 flex-shrink-0 text-right font-mono text-xs sm:w-12">${bar.value}</span>
 </div>`
       )
       .join("")}</div>`;
   } else if (c.chartType === "line") {
-    chartHtml = `<div class="chart-line flex h-40 items-end gap-1 print:h-32">${bars
+    chartHtml = `<div class="flex h-32 items-end gap-1 sm:h-40 print:h-32">${bars
       .map(
-        (bar) => `<div class="flex flex-1 flex-col items-center gap-1">
+        (bar) => `<div class="flex min-w-0 flex-1 flex-col items-center gap-1">
   <span class="font-mono text-xs text-muted-foreground">${bar.value}</span>
-  <div class="w-full rounded-t bg-info" style="height: ${bar.pct}%"></div>
+  <div class="${bar.series} w-full rounded-t" style="height: ${bar.pct}%"></div>
   <span class="w-full truncate text-center text-xs text-muted-foreground" title="${escapeHtml(bar.label)}">${escapeHtml(bar.label)}</span>
 </div>`
       )
       .join("")}</div>`;
   } else if (c.chartType === "pie") {
-    chartHtml = `<ul class="chart-pie space-y-1.5">${bars
+    chartHtml = `<ul class="space-y-1.5">${bars
       .map(
-        (bar) => `<li class="flex items-center gap-2 text-sm print:text-xs">
-  <span class="h-3 w-3 flex-shrink-0 rounded-sm bg-info print:border print:border-foreground"></span>
-  <span class="flex-1 truncate">${escapeHtml(bar.label)}</span>
-  <span class="font-mono text-xs text-muted-foreground">${bar.value} (${bar.pct}%)</span>
+        (bar) => `<li class="flex items-center gap-2 text-xs sm:text-sm print:text-xs">
+  <span class="${bar.series} h-3 w-3 flex-shrink-0 rounded-sm print:border print:border-foreground"></span>
+  <span class="min-w-0 flex-1 truncate">${escapeHtml(bar.label)}</span>
+  <span class="flex-shrink-0 font-mono text-xs text-muted-foreground">${bar.value} (${bar.pct}%)</span>
 </li>`
       )
       .join("")}</ul>`;
   }
 
-  return `<figure class="component component-chart rounded-lg border border-border p-4 print:break-inside-avoid print:p-3">
-  <figcaption class="mb-3 text-sm font-semibold print:text-xs">${escapeHtml(c.title)}</figcaption>
+  return `<figure class="component component-chart ar-card p-3 sm:p-4 print:break-inside-avoid print:p-3">
+  <figcaption class="ar-title mb-2 text-xs sm:mb-3 sm:text-sm print:text-xs">${escapeHtml(c.title)}</figcaption>
   ${chartHtml}
 </figure>`;
 }
@@ -253,7 +311,7 @@ async function renderList(c: ListComponent): Promise<string> {
         c.variant === "checklist"
           ? `<span class="mr-2" aria-hidden="true">${item.checked ? "☑" : "☐"}</span>`
           : "";
-      return `<li class="print:break-inside-avoid">${checkbox}<span class="list-item-content">${item.html}</span></li>`;
+      return `<li class="min-w-0 print:break-inside-avoid">${checkbox}<span class="list-item-content">${item.html}</span></li>`;
     })
     .join("");
 
@@ -263,18 +321,18 @@ async function renderList(c: ListComponent): Promise<string> {
 async function renderCode(c: CodeComponent): Promise<string> {
   const html = await highlightCode(c.code, c.language);
   const title = c.title
-    ? `<figcaption class="border-b border-border bg-muted px-4 py-2 font-mono text-xs text-muted-foreground print:px-2 print:py-1">${escapeHtml(c.title)}</figcaption>`
+    ? `<figcaption class="ar-label border-b border-border bg-muted px-3 py-2 font-mono text-xs sm:px-4 print:px-2 print:py-1">${escapeHtml(c.title)}</figcaption>`
     : "";
 
-  return `<figure class="component component-code overflow-hidden rounded-lg border border-border print:break-inside-auto print:text-xs">
+  return `<figure class="component component-code ar-card overflow-hidden print:break-inside-auto print:text-xs">
   ${title}
-  <pre class="overflow-x-auto p-4 text-sm leading-relaxed print:overflow-visible print:whitespace-pre-wrap print:break-all print:p-2"><code class="language-${escapeHtml(c.language)} font-mono">${html}</code></pre>
+  <pre class="overflow-x-auto p-3 text-xs leading-relaxed sm:p-4 sm:text-sm print:overflow-visible print:whitespace-pre-wrap print:break-all print:p-2"><code class="language-${escapeHtml(c.language)} font-mono">${html}</code></pre>
 </figure>`;
 }
 
 function renderImage(c: ImageComponent): string {
   const caption = c.caption
-    ? `<figcaption class="mt-2 text-center text-sm text-muted-foreground print:text-xs">${escapeHtml(c.caption)}</figcaption>`
+    ? `<figcaption class="ar-caption mt-2 text-center text-xs sm:text-sm print:text-xs">${escapeHtml(c.caption)}</figcaption>`
     : "";
 
   return `<figure class="component component-image print:break-inside-avoid">
@@ -285,14 +343,14 @@ function renderImage(c: ImageComponent): string {
 
 async function renderGroup(c: GroupComponent, level: number): Promise<string> {
   const title = c.title
-    ? `<p class="mb-3 text-sm font-semibold text-muted-foreground print:mb-2 print:text-xs">${escapeHtml(c.title)}</p>`
+    ? `<p class="ar-label mb-2 text-xs font-semibold sm:mb-3 sm:text-sm print:mb-2 print:text-xs">${escapeHtml(c.title)}</p>`
     : "";
 
   const children = await Promise.all(c.children.map((child) => renderComponent(child, level)));
 
-  return `<div class="component component-group rounded-lg border border-border bg-muted/20 p-4 print:break-inside-avoid print:p-3">
+  return `<div class="component component-group ar-panel p-3 sm:p-4 print:break-inside-avoid print:p-3">
   ${title}
-  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-2">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-2">
     ${children.join("\n")}
   </div>
 </div>`;
@@ -306,8 +364,8 @@ async function renderSection(c: SectionComponent, level: number): Promise<string
   );
 
   return `<section class="component component-section print:break-before-auto">
-  <h${headingLevel} class="section-title mb-3 border-b border-border pb-2 text-xl font-semibold tracking-tight print:mb-2 print:pb-1 print:text-base">${escapeHtml(c.title)}</h${headingLevel}>
-  ${descHtml ? `<div class="section-description mb-4 text-muted-foreground print:mb-2 print:text-sm">${descHtml}</div>` : ""}
+  <h${headingLevel} class="section-title ar-title mb-3 border-b border-border pb-2 text-lg sm:text-xl print:mb-2 print:pb-1 print:text-base">${escapeHtml(c.title)}</h${headingLevel}>
+  ${descHtml ? `<div class="section-description mb-3 text-sm text-muted-foreground sm:mb-4 print:mb-2 print:text-sm">${descHtml}</div>` : ""}
   <div class="section-children space-y-4 print:space-y-2">
     ${children.join("\n")}
   </div>
@@ -323,3 +381,17 @@ function escapeHtml(str: string): string {
 }
 
 export type { Report, Component };
+
+export { globalCss, printCss } from "./styles.ts";
+
+export {
+  normalizeTheme,
+  parseThemeJson,
+  themeToCss,
+  toHslTriplet,
+  themeSupportsDark,
+  THEME_COLOR_TOKENS,
+  THEME_NAMES,
+  CHART_SERIES_COUNT,
+} from "./theme.ts";
+export type { Theme, ThemeInput, ThemeColors, ThemeColorToken, ResolvedTheme } from "./theme.ts";

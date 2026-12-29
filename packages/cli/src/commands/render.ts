@@ -4,7 +4,9 @@ import { readInput } from "../input/index.ts";
 import { createSession } from "../storage/index.ts";
 import { startServer } from "../server/index.ts";
 import { exportPdf } from "../pdf/index.ts";
-import { renderReportToHtml } from "@agent-report/renderer";
+import { loadCss, loadTheme, type ThemeSelection } from "../theme-loader.ts";
+import { compileComponentCss } from "../component-css.ts";
+import { globalCss, renderReportToHtml } from "@agent-report/renderer";
 
 export interface RenderOptions {
   /** Input file path. If omitted, reads from stdin. */
@@ -17,6 +19,12 @@ export interface RenderOptions {
   open: boolean;
   /** Preferred port for the local server. */
   port?: number;
+  /** Built-in theme name or path to a JSON theme file. */
+  theme?: string;
+  /** Path to a CSS file appended after the compiled stylesheet. */
+  css?: string;
+  /** Directories custom components were loaded from. */
+  componentDirs?: string[];
 }
 
 /**
@@ -54,24 +62,60 @@ export async function handleRender(options: RenderOptions): Promise<void> {
 
   const report = result.data;
 
-  // 3. Render to HTML.
+  // 3. Resolve styling, then render to HTML.
+  let theme: ThemeSelection;
+  let css: string | undefined;
+  try {
+    theme = await loadTheme(options.theme);
+    css = await loadCss(options.css);
+  } catch (err) {
+    console.error("agent-report: styling error");
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+
+  // 4. Give custom components the same styling treatment as built-ins:
+  //    compile the Tailwind utilities they use, if Tailwind is available.
+  let componentCss: string | undefined;
+  const componentDirs = options.componentDirs ?? [];
+  if (componentDirs.length > 0) {
+    try {
+      const result = await compileComponentCss({ dirs: componentDirs, shippedCss: globalCss });
+      if (result.compiled) {
+        componentCss = result.css || undefined;
+      } else if (result.missing.length > 0) {
+        console.error(
+          "agent-report: custom components use classes that are not in the shipped stylesheet"
+        );
+        console.error(`  ${result.missing.slice(0, 12).join(", ")}${result.missing.length > 12 ? ", …" : ""}`);
+        console.error(
+          "  Tip: add `tailwindcss` to your project to compile them automatically,"
+        );
+        console.error("  or style them with the ar-* vocabulary, or pass --css.");
+      }
+    } catch (err) {
+      console.error("agent-report: could not compile custom component styles");
+      console.error(`  ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   let html: string;
   try {
-    html = await renderReportToHtml(report);
+    html = await renderReportToHtml(report, { theme, componentCss, css });
   } catch (err) {
     console.error("agent-report: renderer error");
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 
-  // 4. Create a session (temp dir or explicit --out).
+  // 5. Create a session (temp dir or explicit --out).
   const session = await createSession({
     outDir: options.out,
     html,
     report,
   });
 
-  // 5. PDF export if requested.
+  // 6. PDF export if requested.
   if (options.pdf) {
     try {
       await exportPdf({
@@ -87,7 +131,7 @@ export async function handleRender(options: RenderOptions): Promise<void> {
     }
   }
 
-  // 6. Start the local server and open the browser.
+  // 7. Start the local server and open the browser.
   const server = await startServer({
     session,
     port: options.port,
