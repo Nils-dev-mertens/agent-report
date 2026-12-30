@@ -129,7 +129,8 @@ The scaffolded `PROMPT.md` carries these rules; they are reproduced here:
 7. **Bounded schemas.** Every string and array needs min/max limits, matching
    the built-in components' discipline.
 8. **Unique kebab-case type.** Must not collide with the built-ins: text,
-   status, metric, table, chart, list, code, image, group, section.
+   status, metric, keyValues, table, list, steps, fileChanges, code, chart,
+   image, group, section.
 9. **Verify by rendering.** `agent-report report.json --components <dir>` with
    a report that uses the component, and run `bun test` when working in the repo.
 

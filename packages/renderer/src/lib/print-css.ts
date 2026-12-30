@@ -29,6 +29,15 @@ export const printCssRaw = `/* =================================================
     color: hsl(var(--ar-foreground));
   }
 
+  /* The screen shell widens on large displays; paper always uses the full
+     page box, so the responsive column is dropped here regardless of the
+     order in which the compiled stylesheets are emitted. */
+  .report {
+    max-width: none;
+    margin-inline: 0;
+    padding: 0;
+  }
+
   /* --- Page breaks ---------------------------------------------------- */
 
   .report-header {
@@ -105,6 +114,11 @@ export const printCssRaw = `/* =================================================
     border-left-width: 4px;
   }
 
+  .ar-step-marker,
+  .ar-change-badge {
+    border-color: hsl(var(--ar-border));
+  }
+
   .status-icon {
     /* Icons (✓ ⚠ ✕ ℹ) carry the meaning without relying on colour. */
     font-weight: bold;
@@ -115,6 +129,20 @@ export const printCssRaw = `/* =================================================
   .component-group {
     break-inside: avoid;
     border: 1px solid hsl(var(--ar-border));
+  }
+
+  /* Long lists may split across pages, but their heading must not be stranded
+     at the bottom of one. */
+  .component-keyvalues > .ar-label,
+  .component-steps > .ar-label,
+  .component-filechanges > figcaption {
+    break-after: avoid;
+  }
+
+  /* Fixed columns on paper: an adaptive grid would reflow per page width. */
+  .ar-grid {
+    gap: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .component-metric {

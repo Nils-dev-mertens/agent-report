@@ -105,8 +105,8 @@ are required.
 Each component is a single \`.ts\` file with a default export:
 
 - \`type\` — unique kebab-case discriminator (e.g. \`"changelog"\`). Must not
-  collide with a built-in type: text, status, metric, table, chart, list,
-  code, image, group, section.
+  collide with a built-in type: text, status, metric, keyValues, table,
+  list, steps, fileChanges, code, chart, image, group, section.
 - \`schema\` — a Zod object with \`type: z.literal("<type>")\` plus the
   component's props. Bound every string and array (max lengths/counts), the
   same way built-in components do.

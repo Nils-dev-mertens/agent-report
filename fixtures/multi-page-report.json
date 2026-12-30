@@ -128,6 +128,40 @@
           ]
         }
       ]
+    },
+    {
+      "type": "section",
+      "title": "Remediation plan",
+      "description": "How the cluster gets back to a healthy state.",
+      "children": [
+        {
+          "type": "keyValues",
+          "title": "Target",
+          "items": [
+            { "label": "Cluster", "value": "prod-eu-1", "mono": true },
+            { "label": "Maintenance window", "value": "2024-05-21 02:00 UTC" },
+            { "label": "On call", "value": "platform-team" }
+          ]
+        },
+        {
+          "type": "fileChanges",
+          "title": "Manifests changed",
+          "items": [
+            { "path": "k8s/api/deployment.yaml", "change": "modified", "additions": 14, "deletions": 6 },
+            { "path": "k8s/worker/hpa.yaml", "change": "added", "additions": 22, "note": "New autoscaler" },
+            { "path": "k8s/legacy/cronjob.yaml", "change": "deleted", "deletions": 41 }
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Rollout",
+          "items": [
+            { "title": "Drain the api node pool", "status": "done", "description": "Drained 3 nodes with `kubectl drain`." },
+            { "title": "Apply the manifest changes", "status": "current" },
+            { "title": "Verify HPA scaling", "status": "pending" }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -60,3 +60,77 @@ describe("validation error quality", () => {
     }
   });
 });
+
+describe("validation of the structured components", () => {
+  const report = (components: unknown[]) => ({
+    version: "1.0.0",
+    title: "test",
+    components,
+  });
+
+  test("keyValues requires at least one pair", () => {
+    const result = validateReport(report([{ type: "keyValues", items: [] }]));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]!.path).toContain("items");
+      expect(result.errors[0]!.guidance).toBeTruthy();
+    }
+  });
+
+  test("steps require a title per step", () => {
+    const result = validateReport(
+      report([{ type: "steps", items: [{ status: "done" }] }])
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]!.path).toContain("title");
+    }
+  });
+
+  test("steps reject an unknown status with the allowed options", () => {
+    const result = validateReport(
+      report([{ type: "steps", items: [{ title: "Fix", status: "blocked" }] }])
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const err = result.errors[0]!;
+      expect(err.expected).toContain("done");
+      expect(err.expected).toContain("pending");
+    }
+  });
+
+  test("fileChanges reject an unknown change state", () => {
+    const result = validateReport(
+      report([{ type: "fileChanges", items: [{ path: "a.ts", change: "touched" }] }])
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]!.expected).toContain("modified");
+    }
+  });
+
+  test("fileChanges reject negative line counts", () => {
+    const result = validateReport(
+      report([{ type: "fileChanges", items: [{ path: "a.ts", additions: -1 }] }])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  test("the structured components nest inside group and section", () => {
+    const result = validateReport(
+      report([
+        {
+          type: "section",
+          title: "Changes",
+          children: [
+            {
+              type: "group",
+              children: [{ type: "fileChanges", items: [{ path: "a.ts" }] }],
+            },
+          ],
+        },
+      ])
+    );
+    expect(result.success).toBe(true);
+  });
+});

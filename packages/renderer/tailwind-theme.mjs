@@ -35,9 +35,12 @@ export const themeExtend = {
     mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
   },
   maxWidth: {
-    // Reading column. Override per report without a rebuild:
+    // Reading column, widened on large displays by the shell's breakpoints.
+    // Override per report without a rebuild:
     //   agent-report report.json --css ./wider.css
     //   .report { max-width: 72rem }
     report: "64rem",
+    "report-wide": "76rem",
+    "report-ultra": "88rem",
   },
 };

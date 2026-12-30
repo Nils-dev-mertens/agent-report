@@ -40,6 +40,18 @@ describe("acceptance: agent-generated reports", () => {
         { type: "list", variant: "unordered", items: [{ content: "item" }] },
         { type: "code", language: "ts", code: "const x = 1;" },
         { type: "image", src: "data:image/png;base64,iVBO...", alt: "diagram" },
+        {
+          type: "keyValues",
+          items: [{ label: "Branch", value: "main", mono: true }],
+        },
+        {
+          type: "steps",
+          items: [{ title: "Reproduce", status: "done" }, { title: "Verify" }],
+        },
+        {
+          type: "fileChanges",
+          items: [{ path: "src/a.ts", change: "modified", additions: 3, deletions: 1 }],
+        },
         { type: "group", children: [{ type: "text", content: "nested" }] },
         { type: "section", title: "Section", children: [{ type: "text", content: "body" }] },
       ],

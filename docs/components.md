@@ -1,6 +1,12 @@
 # Component Reference
 
-Protocol v1 defines 10 components. Each is a discriminated union member on the `type` field. No component exposes arbitrary styling, layout, HTML, or JavaScript.
+Protocol v1 defines 13 components. Each is a discriminated union member on the `type` field. No component exposes arbitrary styling, layout, HTML, or JavaScript.
+
+The vocabulary is deliberately wider than "text plus a table": agents report
+structure — pairs, sequences, rows, changed files, numbers, states — and each of
+those has a component. Anything expressed as Markdown structure inside `text`
+renders worse than the same data in a component, which is the reason this
+protocol exists.
 
 Need a component the protocol doesn't have? Agents can author one locally — see [custom-components.md](custom-components.md).
 
@@ -54,6 +60,33 @@ A key value with optional delta and semantic tone.
 | `tone` | `neutral \| good \| bad` | no | Default `neutral`. |
 
 **Print:** Label and value kept together.
+
+---
+
+## `keyValues` — Label/value facts
+
+Facts about the run: branch, commit, runtime, environment, service, ticket. The
+structured alternative to a "label: value" bullet list in `text`.
+
+```json
+{
+  "type": "keyValues",
+  "title": "Environment",
+  "items": [
+    { "label": "Branch", "value": "fix/retry-backoff", "mono": true },
+    { "label": "Commit", "value": "a1b2c3d", "mono": true },
+    { "label": "Runtime", "value": "Bun 1.4.0" }
+  ]
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `title` | string | no | Max 200 chars. |
+| `items` | object[] | yes | 1-50 items. Each has `label`, `value`, optional `mono`. |
+| `items[].mono` | boolean | no | Renders the value in a monospace face (paths, SHAs, versions). |
+
+**Print:** Three fixed columns; the heading is not stranded at a page bottom.
 
 ---
 
@@ -129,6 +162,63 @@ Findings, results, checklists.
 
 ---
 
+## `steps` — Ordered sequence
+
+What happened, or what will: reproduction steps, a plan, an activity timeline.
+The structured alternative to a numbered Markdown list in `text`.
+
+```json
+{
+  "type": "steps",
+  "title": "What I did",
+  "items": [
+    { "title": "Reproduced the failure", "status": "done", "description": "`bun test tests/retry.test.ts` failed." },
+    { "title": "Replaced the fixed delay", "status": "done" },
+    { "title": "Watch the nightly run", "status": "pending" }
+  ]
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `title` | string | no | Max 200 chars. |
+| `items` | object[] | yes | 1-50 items. Each has `title`, optional `description` (markdown) and `status`. |
+| `items[].status` | `done \| current \| pending` | no | Marker tone; the state word is printed too. |
+
+**Print:** Steps never split across pages; markers keep a border and the state
+word keeps the meaning without colour.
+
+---
+
+## `fileChanges` — Changed files and diffstat
+
+The files a task touched, with per-file and total line counts. The structured
+alternative to a pasted diffstat in `text`.
+
+```json
+{
+  "type": "fileChanges",
+  "title": "Changes",
+  "items": [
+    { "path": "packages/cli/src/server/retry.ts", "change": "modified", "additions": 34, "deletions": 11 },
+    { "path": "tests/retry.test.ts", "change": "added", "additions": 48, "note": "Regression test" }
+  ]
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `title` | string | no | Defaults to "Files changed". |
+| `items` | object[] | yes | 1-200 items. |
+| `items[].path` | string | yes | Shown in mono, wraps instead of overflowing. |
+| `items[].change` | `added \| modified \| deleted \| renamed` | no | Default `modified`. |
+| `items[].additions`, `items[].deletions` | integer | no | Per-file counts; omitted ones are not counted in the total. |
+| `items[].note` | string | no | Short annotation under the path. |
+
+**Print:** Rows never split, and the caption with totals stays with the list.
+
+---
+
 ## `code` — Code block
 
 Syntax-highlighted code with optional title.
@@ -144,7 +234,7 @@ Syntax-highlighted code with optional title.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `language` | string | no | Default `text`. Used for Shiki highlighting. |
+| `language` | string | no | Default `text`. Used for Shiki highlighting. Use `diff` for patches. |
 | `code` | string | yes | Max 100,000 chars. |
 | `title` | string | no | Shown in the block header. |
 
@@ -177,7 +267,9 @@ Diagrams, screenshots. Remote URLs disabled by default.
 
 ## `group` — Component group
 
-Groups related components in a responsive grid (e.g. a KPI dashboard row).
+Groups related components in an adaptive grid (e.g. a KPI dashboard row): as
+many columns as fit the available width, each at least 15rem, so four metrics
+fill one row on a wide screen and stack on a phone.
 
 ```json
 {
@@ -195,7 +287,7 @@ Groups related components in a responsive grid (e.g. a KPI dashboard row).
 | `title` | string | no | |
 | `children` | Component[] | yes | 1-50 child components. |
 
-**Print:** Avoids unnecessary page breaks.
+**Print:** Three fixed columns, no page breaks inside the group.
 
 ---
 

@@ -103,8 +103,12 @@ which are also the supported vocabulary for custom components:
 | `ar-label`, `ar-caption` | Secondary text |
 | `ar-title` | Semibold heading text |
 | `ar-value-neutral`, `ar-value-good`, `ar-value-bad` | Metric value tones |
-| `ar-tone-success/warning/error/info` | Sets `--ar-tone` for the state |
+| `ar-tone-success/warning/error/info/muted` | Sets `--ar-tone` for the state |
 | `ar-callout`, `ar-callout-text` | State banner using `--ar-tone` |
+| `ar-change-badge` | Change-state chip; combine with an `ar-tone-*` class |
+| `ar-stat-add`, `ar-stat-del` | Diffstat counts |
+| `ar-step-marker` | Numbered marker of the `steps` component |
+| `ar-grid` | Adaptive grid: as many 15rem columns as fit |
 | `ar-table`, `ar-table th`, `ar-table td` | Data table |
 | `ar-series-1` … `ar-series-6` | Categorical chart colors |
 
@@ -113,41 +117,68 @@ Tailwind utilities, which only exist when the renderer's own source uses them.
 
 ## Layout width
 
-The reading column is 64rem (1024px) — wide enough for four-column tables,
-side-by-side charts, and three-up metric grids, still centered with margins on
-large displays. It is a single design token:
+The column grows with the viewport instead of staying a narrow reading measure:
+reports are data-dense, and a 1024px cap wasted half of a desktop display.
+
+| Viewport | Column | Gutters |
+| --- | --- | --- |
+| < 640px | full width | `px-4` |
+| ≥ 640px | `max-w-report` (64rem) | `px-6` |
+| ≥ 1280px | `max-w-report-wide` (76rem) | `px-10` |
+| ≥ 1536px | `max-w-report-ultra` (88rem) | `px-10` |
+
+The three widths are design tokens in one place:
 
 ```js
-// packages/renderer/tailwind.config.mjs
-maxWidth: { report: "64rem" }
+// packages/renderer/tailwind-theme.mjs
+maxWidth: { report: "64rem", "report-wide": "76rem", "report-ultra": "88rem" }
 ```
 
-To change it for a specific report without rebuilding:
+To change the column for a single report without rebuilding:
 
 ```bash
 agent-report report.json --css ./wider.css
 ```
 
 ```css
-.report { max-width: 72rem }
+.report { max-width: 96rem }
 ```
 
 Custom CSS is appended after the compiled stylesheet, and `.report` has the same
-specificity as `.max-w-report`, so the later rule wins. Print is unaffected:
-`print:max-w-none` already drops the column for PDF.
+specificity as the `max-w-*` utilities, so the later rule wins — including at the
+breakpoints that set the responsive widths, because it comes after them.
+
+Print is unaffected by any of this: `print:max-w-none` drops the column, and
+`src/styles/print.css` restates `max-width: none`, zero margins and zero padding
+on `.report` in a stylesheet emitted after the screen one, so a PDF always uses
+the full page box no matter which width won on screen.
+
+## Adaptive grids
+
+`group` and the `keyValues` pairs lay out in `.ar-grid`:
+`repeat(auto-fit, minmax(min(15rem, 100%), 1fr))`. Columns are not fixed per
+breakpoint — as many 15rem columns as fit *in the container* are used, and empty
+tracks collapse, so three metrics show three up while four show four up instead
+of leaving an orphan on a second row. Sizing against the container, not the
+viewport, keeps the same grid correct inside a nested group or a narrow card,
+and `min(15rem, 100%)` means a track never overflows a phone narrower than
+15rem. On paper the grid is pinned to three columns (`print.css`), so page width
+cannot reflow the layout.
 
 ## Responsive behavior
 
 Reports are mobile-first and degrade from that column:
 
-| Element | Narrow | From 640px | Print |
-| --- | --- | --- | --- |
-| Page padding | `px-4 py-6` | `px-6 py-10` | none |
-| Title | `text-2xl` | `text-3xl` | `text-2xl` |
-| Groups | 1 column | 2, then 3 from 1024px | 3 |
-| Tables | scroll sideways | same | full width, headers repeat |
-| Chart labels | `w-16` | `w-32` | short |
-| Code blocks | `text-xs` | `text-sm` | wraps, never clipped |
+| Element | Narrow | From 640px | From 1280px | Print |
+| --- | --- | --- | --- | --- |
+| Page padding | `px-4 py-6` | `px-6 py-10` | `px-10` | none |
+| Column | full width | `64rem` | `76rem`, `88rem` from 1536px | full page box |
+| Title | `text-2xl` | `text-3xl` | same | `text-2xl` |
+| Groups | 1 column | as many 15rem columns as fit | same | 3 |
+| Tables | scroll sideways | same | same | full width, headers repeat |
+| Key/value pairs | 1 column | 2 | 3 | 3 |
+| Chart labels | `w-16` | `w-32` | same | short |
+| Code blocks | `text-xs` | `text-sm` | same | wraps, never clipped |
 
 Long unbroken strings (URLs, hashes, stack frames) cannot force horizontal
 overflow: prose, table cells, and metric values all break. Print rules are

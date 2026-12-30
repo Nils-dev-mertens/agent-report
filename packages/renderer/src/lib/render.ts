@@ -9,6 +9,9 @@ import type {
   ListComponent,
   CodeComponent,
   ImageComponent,
+  KeyValuesComponent,
+  StepsComponent,
+  FileChangesComponent,
   GroupComponent,
   SectionComponent,
 } from "@agent-report/protocol";
@@ -77,7 +80,7 @@ export async function renderReportToHtml(
   <style media="print">${printCss}</style>${componentCssBlock}${customCssBlock}
 </head>
 <body class="bg-background text-foreground font-sans antialiased">
-  <main class="report mx-auto w-full max-w-report px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">
+  <main class="report mx-auto w-full max-w-report px-4 py-6 sm:px-6 sm:py-10 xl:max-w-report-wide xl:px-10 2xl:max-w-report-ultra print:max-w-none print:px-0 print:py-0">
     <header class="report-header mb-6 border-b border-border pb-4 sm:mb-8 sm:pb-6 print:mb-4 print:pb-3">
       <h1 class="text-2xl font-bold tracking-tight sm:text-3xl print:text-2xl">${escapeHtml(report.title)}</h1>
       ${
@@ -135,6 +138,12 @@ async function renderComponent(component: Component, level: number): Promise<str
       return renderCode(component);
     case "image":
       return renderImage(component);
+    case "keyValues":
+      return renderKeyValues(component);
+    case "steps":
+      return renderSteps(component);
+    case "fileChanges":
+      return renderFileChanges(component);
     case "group":
       return renderGroup(component, level);
     case "section":
@@ -341,6 +350,130 @@ function renderImage(c: ImageComponent): string {
 </figure>`;
 }
 
+function renderKeyValues(c: KeyValuesComponent): string {
+  const title = c.title
+    ? `<p class="ar-label mb-2 text-xs font-semibold sm:mb-3 sm:text-sm print:mb-2 print:text-xs">${escapeHtml(c.title)}</p>`
+    : "";
+
+  const items = c.items
+    .map((item) => {
+      const valueClass = item.mono
+        ? "component-keyvalues-value font-mono text-xs sm:text-sm"
+        : "component-keyvalues-value text-sm";
+      return `<div class="flex min-w-0 flex-col gap-0.5">
+      <dt class="ar-label text-xs sm:text-sm">${escapeHtml(item.label)}</dt>
+      <dd class="${valueClass} break-words">${escapeHtml(item.value)}</dd>
+    </div>`;
+    })
+    .join("\n    ");
+
+  return `<div class="component component-keyvalues ar-card p-3 sm:p-4 print:p-3">
+  ${title}
+  <dl class="ar-grid">
+    ${items}
+  </dl>
+</div>`;
+}
+
+/** Step progress states, mapped onto the shared tone vocabulary. */
+const STEP_TONES = {
+  done: "ar-tone-success",
+  current: "ar-tone-info",
+  pending: "ar-tone-muted",
+} as const;
+
+async function renderSteps(c: StepsComponent): Promise<string> {
+  const title = c.title
+    ? `<p class="ar-label mb-2 text-xs font-semibold sm:mb-3 sm:text-sm print:mb-2 print:text-xs">${escapeHtml(c.title)}</p>`
+    : "";
+
+  const items = await Promise.all(
+    c.items.map(async (item, index) => {
+      const tone = item.status ? STEP_TONES[item.status] : "ar-tone-muted";
+      const status = item.status
+        ? `<span class="ar-caption ml-2 text-[10px] font-semibold uppercase tracking-wide">${item.status}</span>`
+        : "";
+      const descHtml = item.description ? await renderMarkdown(item.description) : "";
+
+      return `<li class="flex min-w-0 gap-3 print:break-inside-avoid">
+      <span class="ar-step-marker ${tone} flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border text-xs font-semibold print:h-5 print:w-5 print:text-[10px]">${index + 1}</span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-medium break-words sm:text-base print:text-sm">${escapeHtml(item.title)}${status}</p>
+        ${descHtml ? `<div class="prose mt-1 text-sm print:text-xs">${descHtml}</div>` : ""}
+      </div>
+    </li>`;
+    })
+  );
+
+  return `<div class="component component-steps ar-card p-3 sm:p-4 print:p-3">
+  ${title}
+  <ol class="space-y-3 print:space-y-2">
+    ${items.join("\n    ")}
+  </ol>
+</div>`;
+}
+
+/** File change states, mapped onto the shared tone vocabulary. */
+const CHANGE_TONES = {
+  added: "ar-tone-success",
+  modified: "ar-tone-info",
+  deleted: "ar-tone-error",
+  renamed: "ar-tone-warning",
+} as const;
+
+function renderFileChanges(c: FileChangesComponent): string {
+  const totals = c.items.reduce(
+    (acc, item) => ({
+      additions: acc.additions + (item.additions ?? 0),
+      deletions: acc.deletions + (item.deletions ?? 0),
+      known:
+        acc.known +
+        (item.additions === undefined && item.deletions === undefined ? 0 : 1),
+    }),
+    { additions: 0, deletions: 0, known: 0 }
+  );
+
+  const stats =
+    totals.known > 0
+      ? `<span class="flex items-center gap-2 font-mono text-xs"><span class="ar-stat-add">+${totals.additions}</span><span class="ar-stat-del">−${totals.deletions}</span></span>`
+      : "";
+
+  const caption = [
+    `<span>${escapeHtml(c.title ?? "Files changed")}</span>`,
+    `<span class="ar-caption text-xs">${c.items.length} file${c.items.length === 1 ? "" : "s"}</span>`,
+    stats,
+  ].join("");
+
+  const items = c.items
+    .map((item) => {
+      const counts: string[] = [];
+      if (item.additions !== undefined) {
+        counts.push(`<span class="ar-stat-add font-mono text-xs">+${item.additions}</span>`);
+      }
+      if (item.deletions !== undefined) {
+        counts.push(`<span class="ar-stat-del font-mono text-xs">−${item.deletions}</span>`);
+      }
+      const note = item.note
+        ? `<span class="ar-caption w-full text-xs">${escapeHtml(item.note)}</span>`
+        : "";
+
+      return `<li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 print:break-inside-avoid">
+      <span class="ar-change-badge ${CHANGE_TONES[item.change]}">${item.change}</span>
+      <span class="component-filechanges-path min-w-0 flex-1 basis-full break-all font-mono text-xs sm:basis-auto sm:text-sm">${escapeHtml(item.path)}</span>
+      ${counts.join("")}
+      ${note}
+    </li>`;
+    })
+    .join("\n    ");
+
+  return `<figure class="component component-filechanges ar-card p-3 sm:p-4 print:p-3">
+  <figcaption class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold sm:mb-3 sm:text-sm print:text-xs">${caption}</figcaption>
+  <ul class="space-y-1.5 print:space-y-1">
+    ${items}
+  </ul>
+</figure>`;
+}
+
 async function renderGroup(c: GroupComponent, level: number): Promise<string> {
   const title = c.title
     ? `<p class="ar-label mb-2 text-xs font-semibold sm:mb-3 sm:text-sm print:mb-2 print:text-xs">${escapeHtml(c.title)}</p>`
@@ -350,7 +483,7 @@ async function renderGroup(c: GroupComponent, level: number): Promise<string> {
 
   return `<div class="component component-group ar-panel p-3 sm:p-4 print:break-inside-avoid print:p-3">
   ${title}
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-2">
+  <div class="ar-grid">
     ${children.join("\n")}
   </div>
 </div>`;

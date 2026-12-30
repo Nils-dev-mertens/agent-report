@@ -128,6 +128,65 @@ export const imageComponent = z.object({
   caption: safeString(500).optional(),
 });
 
+/**
+ * Label/value pairs — the structured alternative to a Markdown bullet list of
+ * "Environment: X", "Branch: Y" facts.
+ */
+export const keyValuesComponent = z.object({
+  type: z.literal("keyValues"),
+  title: safeString(200).optional(),
+  items: z
+    .array(
+      z.object({
+        label: safeString(200),
+        value: safeString(2_000),
+        /** Render the value in a monospace face (paths, SHAs, versions). */
+        mono: z.boolean().optional(),
+      })
+    )
+    .min(1)
+    .max(50),
+});
+
+/** An ordered sequence: reproduction steps, a plan, or an activity timeline. */
+export const stepsComponent = z.object({
+  type: z.literal("steps"),
+  title: safeString(200).optional(),
+  items: z
+    .array(
+      z.object({
+        title: safeString(300),
+        /** Optional markdown detail for the step. */
+        description: markdownString.optional(),
+        /** Progress state, rendered as a marker independent of colour. */
+        status: z.enum(["done", "current", "pending"]).optional(),
+      })
+    )
+    .min(1)
+    .max(50),
+});
+
+/** Changed files with a diffstat — the structured alternative to a pasted diff. */
+export const fileChangesComponent = z.object({
+  type: z.literal("fileChanges"),
+  title: safeString(200).optional(),
+  items: z
+    .array(
+      z.object({
+        path: safeString(1_000),
+        change: z.enum(["added", "modified", "deleted", "renamed"]).default("modified"),
+        /** Lines added in this file. Omit when unknown. */
+        additions: z.number().int().min(0).max(10_000_000).optional(),
+        /** Lines deleted in this file. Omit when unknown. */
+        deletions: z.number().int().min(0).max(10_000_000).optional(),
+        /** Optional short note, e.g. what changed. */
+        note: safeString(500).optional(),
+      })
+    )
+    .min(1)
+    .max(200),
+});
+
 // ---------------------------------------------------------------------------
 // Explicit interfaces for recursive types.
 // These break the circular dependency between componentSchema and the
@@ -189,6 +248,34 @@ export interface ImageComponent {
   caption?: string;
 }
 
+export interface KeyValuesComponent {
+  type: "keyValues";
+  title?: string;
+  items: Array<{ label: string; value: string; mono?: boolean }>;
+}
+
+export interface StepsComponent {
+  type: "steps";
+  title?: string;
+  items: Array<{
+    title: string;
+    description?: string;
+    status?: "done" | "current" | "pending";
+  }>;
+}
+
+export interface FileChangesComponent {
+  type: "fileChanges";
+  title?: string;
+  items: Array<{
+    path: string;
+    change: "added" | "modified" | "deleted" | "renamed";
+    additions?: number;
+    deletions?: number;
+    note?: string;
+  }>;
+}
+
 export interface GroupComponent {
   type: "group";
   title?: string;
@@ -211,6 +298,9 @@ export type Component =
   | ListComponent
   | CodeComponent
   | ImageComponent
+  | KeyValuesComponent
+  | StepsComponent
+  | FileChangesComponent
   | GroupComponent
   | SectionComponent;
 
@@ -244,6 +334,9 @@ export const componentSchema: z.ZodType<Component, z.ZodTypeDef, unknown> = z.la
     listComponent,
     codeComponent,
     imageComponent,
+    keyValuesComponent,
+    stepsComponent,
+    fileChangesComponent,
     groupComponent,
     sectionComponent,
   ])
@@ -266,6 +359,9 @@ export const BUILT_IN_COMPONENT_TYPES = [
   "list",
   "code",
   "image",
+  "keyValues",
+  "steps",
+  "fileChanges",
   "group",
   "section",
 ] as const;
@@ -307,6 +403,9 @@ export function createComponentSchema(
       listComponent,
       codeComponent,
       imageComponent,
+      keyValuesComponent,
+      stepsComponent,
+      fileChangesComponent,
       extendedGroupComponent,
       extendedSectionComponent,
       ...customSchemas,

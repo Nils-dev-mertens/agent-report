@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { validateReport, reportToJsonSchema, PROTOCOL_VERSION } from "@agent-report/protocol";
+import {
+  validateReport,
+  reportToJsonSchema,
+  PROTOCOL_VERSION,
+  BUILT_IN_COMPONENT_TYPES,
+} from "@agent-report/protocol";
 import validReport from "../fixtures/valid-report.json";
 import multiPageReport from "../fixtures/multi-page-report.json";
 import missingComponents from "../fixtures/invalid-reports/missing-components.json";
@@ -66,7 +71,7 @@ describe("JSON Schema generation", () => {
   test("schema includes all component types", () => {
     const schema = reportToJsonSchema();
     const schemaStr = JSON.stringify(schema);
-    for (const type of ["text", "status", "metric", "table", "chart", "list", "code", "image", "group", "section"]) {
+    for (const type of BUILT_IN_COMPONENT_TYPES) {
       expect(schemaStr).toContain(`"${type}"`);
     }
   });
