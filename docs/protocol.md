@@ -27,10 +27,15 @@ A report is a single JSON object:
 ## Design principles
 
 1. **Agent-first** — optimized for language model output, not human authoring.
-2. **Minimal nesting** — components nest only through `group` and `section`.
-3. **No arbitrary styling** — agents describe information, never layout or design.
-4. **Sanitized rich text** — Markdown is supported; raw HTML is stripped.
-5. **Actionable errors** — validation failures include JSON path, expected structure, received value, and corrective guidance.
+2. **Component-first** — anything with structure (pairs, sequences, rows,
+   changed files, numbers, states, code) has a component. `text` is the fallback
+   for narrative, not the default for everything.
+3. **Minimal nesting** — components nest only through `group` and `section`.
+4. **No arbitrary styling** — agents describe information, never layout or design.
+5. **Sanitized rich text** — Markdown is supported; raw HTML is stripped. Markdown
+   is never used to fake a component: no Markdown tables, label/value bullet
+   lists, numbered step lists, or pasted diffstats.
+6. **Actionable errors** — validation failures include JSON path, expected structure, received value, and corrective guidance.
 
 ## Validation errors
 

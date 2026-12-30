@@ -79,6 +79,37 @@
   .ar-tone-warning { --ar-tone: var(--ar-warning); --ar-tone-text: var(--ar-warning-text); }
   .ar-tone-error { --ar-tone: var(--ar-error); --ar-tone-text: var(--ar-error-text); }
   .ar-tone-info { --ar-tone: var(--ar-info); --ar-tone-text: var(--ar-info-text); }
+  .ar-tone-muted { --ar-tone: var(--ar-muted); --ar-tone-text: var(--ar-muted-foreground); }
+
+  /* Change-state chip of the `fileChanges` component. */
+  .ar-change-badge {
+    @apply flex-shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide;
+    border-radius: 0.25rem;
+    border-width: 1px;
+    border-color: hsl(var(--ar-tone, var(--ar-border)) / 0.4);
+    background-color: hsl(var(--ar-tone, var(--ar-muted)) / 0.12);
+    color: hsl(var(--ar-tone-text, var(--ar-muted-foreground)));
+  }
+
+  /* Diffstat counts. */
+  .ar-stat-add { color: hsl(var(--ar-success-text)); }
+  .ar-stat-del { color: hsl(var(--ar-error-text)); }
+
+  /* Numbered marker in the `steps` component. */
+  .ar-step-marker {
+    border-color: hsl(var(--ar-tone, var(--ar-border)));
+    background-color: hsl(var(--ar-tone, var(--ar-muted)) / 0.15);
+    color: hsl(var(--ar-tone-text, var(--ar-foreground)));
+  }
+
+  /* Adaptive container grid: as many columns as fit, at least 15rem each.
+   * `min(15rem, 100%)` keeps a single column from overflowing a container
+   * narrower than one track (small phones, nested groups). */
+  .ar-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  }
 
   .ar-callout {
     border-left-width: 4px;

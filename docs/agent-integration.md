@@ -34,14 +34,24 @@ Output: { url: string }            — local URL on success
 
 ## Best practices for agents
 
-1. **Start with `--prompt`** — it contains component rules and a realistic example.
+1. **Start with `--prompt`** — it contains component rules, a component-choice
+   table, and a realistic example that uses the wider vocabulary.
 2. **Use `section` to organize** — group related content under titled sections.
 3. **Use `group` + `metric` for KPIs** — creates a clean dashboard row.
 4. **Use `status` at the top** — summarizes the overall outcome immediately.
-5. **Prefer `table` for comparisons** — structured data renders better than markdown tables.
-6. **Keep table cells short** — long content belongs in `text` or `section` descriptions.
-7. **Use Markdown in `text`** — for explanations, not every paragraph needs a component.
-8. **Read validation errors carefully** — they include the JSON path and corrective guidance.
+5. **Reach for a component before writing prose.** Pairs are `keyValues`,
+   sequences are `steps`, changed files are `fileChanges`, rows are `table`,
+   findings are `list`, numbers are `metric`, patches are `code` with
+   `"language": "diff"`.
+6. **Keep `text` for narrative only** — reasoning and explanation that has no
+   structure. Aim for at most one `text` component per section. A report built
+   mostly from `text` renders worse than the terminal Markdown it replaces.
+7. **No structure inside Markdown** — no Markdown tables, "label: value" bullet
+   lists, numbered steps, or pasted diffstats in `text`.
+8. **Keep table cells short** — long content belongs in `text` or a `section`
+   description.
+9. **Read validation errors carefully** — they include the JSON path and
+   corrective guidance.
 
 ## Example: generating a report
 

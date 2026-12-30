@@ -100,9 +100,15 @@ describe("responsive layout", () => {
     expect(html).toContain('class="ar-table text-xs sm:text-sm print:text-xs"');
   });
 
-  test("group grids collapse to one column on narrow screens", async () => {
+  test("group grids adapt to the available width", async () => {
     const html = await renderReportToHtml(exampleReports["test-failure-summary"]!);
-    expect(html).toContain("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3");
+    expect(html).toContain('<div class="ar-grid">');
+    // One column on a narrow screen, more as soon as 15rem tracks fit.
+    expect(compiledCss).toContain(
+      ".ar-grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}"
+    );
+    // Print pins the grid so page width cannot reflow it.
+    expect(printCssAuthored).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
   });
 
   test("chart labels shrink on narrow screens", async () => {
@@ -120,7 +126,8 @@ describe("responsive layout", () => {
 
   test("the breakpoints used by the shell are present in the compiled CSS", () => {
     expect(compiledCss).toContain("@media (min-width:640px)");
-    expect(compiledCss).toContain("@media (min-width:1024px)");
+    expect(compiledCss).toContain("@media (min-width:1280px)");
+    expect(compiledCss).toContain("@media (min-width:1536px)");
     expect(compiledCss).toContain("@media (max-width:639px)");
   });
 
@@ -133,24 +140,46 @@ describe("responsive layout", () => {
 });
 
 describe("layout width", () => {
-  test("the reading column leaves room for data-dense components", () => {
+  test("the column widens with the viewport instead of staying narrow", () => {
     expect(compiledCss).toContain(".max-w-report{max-width:64rem}");
+    expect(compiledCss).toContain("@media (min-width:1280px){.xl\\:max-w-report-wide{max-width:76rem}");
+    expect(compiledCss).toContain(".\\32xl\\:max-w-report-ultra{max-width:88rem}");
   });
 
-  test("the shell applies the width token", async () => {
+  test("the three widths are design tokens, not inline values", () => {
+    expect(tailwindTheme).toContain('report: "64rem"');
+    expect(tailwindTheme).toContain('"report-wide": "76rem"');
+    expect(tailwindTheme).toContain('"report-ultra": "88rem"');
+  });
+
+  test("the shell applies the width tokens from the smallest breakpoint up", async () => {
     const html = await renderReportToHtml(exampleReports["test-failure-summary"]!);
     expect(html).toContain("mx-auto w-full max-w-report");
+    expect(html).toContain("xl:max-w-report-wide");
+    expect(html).toContain("2xl:max-w-report-ultra");
     expect(html).toContain("print:max-w-none");
+  });
+
+  test("print drops the responsive column so PDFs keep the full page box", () => {
+    expect(printCssAuthored).toContain("max-width: none");
+    const printShell = printCssAuthored.slice(printCssAuthored.indexOf(".report {"));
+    expect(printShell).toContain("margin-inline: 0");
+    expect(printShell).toContain("padding: 0");
   });
 
   test("caller CSS can widen it per report without a rebuild", async () => {
     const html = await renderReportToHtml(exampleReports["test-failure-summary"]!, {
-      css: ".report{max-width:72rem}",
+      css: ".report{max-width:96rem}",
     });
-    const override = html.indexOf(".report{max-width:72rem}");
-    const compiled = html.indexOf(".max-w-report{max-width:64rem}");
+    const override = html.indexOf(".report{max-width:96rem}");
+    const widest = html.indexOf(".\\32xl\\:max-w-report-ultra{max-width:88rem}");
+    const printSheet = html.indexOf('media="print"');
     expect(override).toBeGreaterThan(-1);
-    expect(override).toBeGreaterThan(compiled);
+    // After the widest built-in breakpoint rule and after the print styles, so
+    // it wins both on screen and in the PDF.
+    expect(override).toBeGreaterThan(widest);
+    expect(printSheet).toBeGreaterThan(widest);
+    expect(printSheet).toBeLessThan(override);
   });
 });
 

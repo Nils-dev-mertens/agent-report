@@ -46,7 +46,9 @@ export async function handleMcp(): Promise<void> {
       .min(1)
       .describe(
         "Array of component objects. Each has a 'type' field: " +
-          "text, status, metric, table, chart, list, code, image, group, section"
+          "text, status, metric, keyValues, table, list, steps, fileChanges, " +
+          "code, chart, image, group, section. Prefer typed components over " +
+          "markdown in `text`."
       ),
   });
 
@@ -57,7 +59,9 @@ export async function handleMcp(): Promise<void> {
       description:
         "Validate and render a coding-agent report as HTML. " +
         "Returns a local URL to view the report, or structured validation errors. " +
-        "Use the agent-report protocol v1.0.0 — run `agent-report --prompt` for the full specification.",
+        "Use the agent-report protocol v1.0.0 — run `agent-report --prompt` for the full specification. " +
+        "Structure belongs in components (`table`, `keyValues`, `steps`, `fileChanges`, `metric`), " +
+        "not in markdown inside `text`.",
       inputSchema: { report: reportInputSchema } as any,
       annotations: {
         readOnlyHint: false,
